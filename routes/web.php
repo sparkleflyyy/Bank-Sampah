@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -29,11 +30,8 @@ Route::post('/forgot-password', [AuthController::class, 'sendOtp'])
     ->name('password.email');
 
 Route::get('/verify-otp', function () {
-
     $email = session('reset_email');
-
     return view('otp-verify', compact('email'));
-
 })->name('otp.form');
 
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])
@@ -55,7 +53,7 @@ Route::middleware(['auth'])->prefix('user')->name('user.')->group(function () {
     Route::get('/profil', [UserDashboardController::class, 'profil'])->name('profil');
 });
 
-// Admin Routes
+// Admin Cabang Routes
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/setoran', [AdminDashboardController::class, 'transaksiSetoran'])->name('setoran');
@@ -66,3 +64,11 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/laporan', [AdminDashboardController::class, 'laporan'])->name('laporan');
 });
 
+// Super Admin Routes
+Route::middleware(['auth'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/cabang', [SuperAdminDashboardController::class, 'cabang'])->name('cabang');
+    Route::get('/akun', [SuperAdminDashboardController::class, 'akun'])->name('akun');
+    Route::get('/analisis', [SuperAdminDashboardController::class, 'analisis'])->name('analisis');
+    Route::get('/laporan', [SuperAdminDashboardController::class, 'laporan'])->name('laporan');
+});
