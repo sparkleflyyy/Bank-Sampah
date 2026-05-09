@@ -12,54 +12,47 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        return view('login');
+        return view('login-regis.login');
     }
 
     public function login(Request $request)
     {
         $request->validate([
             'email'    => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
 
-        $user = User::where('email', $request->email)
-                    ->where('password', $request->password)
-                    ->first();
-
-        if ($user) {
-
-            Auth::login($user, $request->remember);
-
+        if (Auth::attempt(['email' => $request->email, 'password' => $request->password], $request->remember)) {
             $request->session()->regenerate();
 
-            return redirect('/dashboard')
+            return redirect()->route('user.dashboard')
                 ->with('success', 'Login berhasil!');
         }
 
-        return back()->with('error', 'Email atau password salah!');
+        return back()->withErrors(['email' => 'Email atau password salah!'])->withInput();
     }
 
     public function showRegister()
     {
-        return view('register');
+        return view('login-regis.register');
     }
 
     public function register(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'name'     => 'required|string|max:255',
+            'phone'    => 'nullable|string|max:20',
+            'address'  => 'nullable|string|max:255',
+            'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:8|confirmed',
         ]);
 
         User::create([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'address' => $request->address,
-            'email' => $request->email,
-            'password' => $request->password,
+            'name'     => $request->name,
+            'phone'    => $request->phone,
+            'address'  => $request->address,
+            'email'    => $request->email,
+            'password' => Hash::make($request->password),
         ]);
 
         return redirect()->route('login')
@@ -79,23 +72,21 @@ class AuthController extends Controller
     public function sendOtp(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email'
+            'email' => 'required|email|exists:users,email',
         ]);
 
         $otp = rand(100000, 999999);
 
         session([
             'reset_email' => $request->email,
-            'reset_otp' => $otp
+            'reset_otp'   => $otp,
         ]);
 
         Mail::raw(
             "Kode OTP reset password Anda adalah: $otp",
             function ($message) use ($request) {
-
                 $message->to($request->email)
-                        ->subject('Kode OTP Reset Password');
-
+                    ->subject('Kode OTP Reset Password');
             }
         );
 
@@ -106,43 +97,37 @@ class AuthController extends Controller
     public function verifyOtp(Request $request)
     {
         $request->validate([
-            'otp' => 'required'
+            'otp' => 'required',
         ]);
 
         if ($request->otp == session('reset_otp')) {
-
-    return view('forgot-password', [
-        'reset' => true
-    ]);
-    }
+            return view('login-regis.forgot-password', [
+                'reset' => true,
+            ]);
+        }
 
         return back()->with('error', 'OTP salah!');
     }
 
     public function resetPassword(Request $request)
-{
-    $request->validate([
-        'password' => 'required|min:8|confirmed'
-    ]);
+    {
+        $request->validate([
+            'password' => 'required|min:8|confirmed',
+        ]);
 
-    $user = User::where('email', session('reset_email'))->first();
+        $user = User::where('email', session('reset_email'))->first();
 
-    if (!$user) {
+        if (!$user) {
+            return redirect()->route('login')
+                ->with('error', 'User tidak ditemukan.');
+        }
+
+        $user->password = $request->password;
+        $user->save();
+
+        session()->forget(['reset_email', 'reset_otp']);
 
         return redirect()->route('login')
-            ->with('error', 'User tidak ditemukan.');
+            ->with('success', 'Password berhasil diubah.');
     }
-
-    $user->password = $request->password;
-
-    $user->save();
-
-    session()->forget([
-        'reset_email',
-        'reset_otp'
-    ]);
-
-    return redirect()->route('login')
-        ->with('success', 'Password berhasil diubah.');
-}
 }

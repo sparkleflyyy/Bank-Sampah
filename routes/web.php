@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\User\DashboardController as UserDashboardController;
+use App\Http\Controllers\AdminDashboardController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -42,3 +44,25 @@ Route::post('/resend-otp', [AuthController::class, 'sendOtp'])
 
 Route::post('/update-password', [AuthController::class, 'resetPassword'])
     ->name('password.update');
+
+// User Routes
+Route::middleware(['auth'])->prefix('user')->name('user.')->group(function () {
+    Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/setoran', [UserDashboardController::class, 'setoran'])->name('setoran');
+    Route::get('/pembelian', [UserDashboardController::class, 'pembelian'])->name('pembelian');
+    Route::get('/marketplace', [UserDashboardController::class, 'marketplace'])->name('marketplace');
+    Route::get('/marketplace/{id}', [UserDashboardController::class, 'marketplaceDetail'])->name('marketplace.detail');
+    Route::get('/profil', [UserDashboardController::class, 'profil'])->name('profil');
+});
+
+// Admin Routes
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/setoran', [AdminDashboardController::class, 'transaksiSetoran'])->name('setoran');
+    Route::get('/setoran/create', [AdminDashboardController::class, 'createSetoran'])->name('setoran.create');
+    Route::get('/stok', [AdminDashboardController::class, 'stok'])->name('stok');
+    Route::get('/penjualan', [AdminDashboardController::class, 'transaksiPenjualan'])->name('penjualan');
+    Route::get('/marketplace', [AdminDashboardController::class, 'listing'])->name('marketplace');
+    Route::get('/laporan', [AdminDashboardController::class, 'laporan'])->name('laporan');
+});
+
