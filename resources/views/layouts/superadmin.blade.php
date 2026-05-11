@@ -22,7 +22,7 @@
                 </div>
                 <nav class="flex-1 px-3 py-2 space-y-1">
                     @php
-                        $cur = request()->route()->getName();
+                        $cur = request()->route()?->getName() ?? '';
                         $menu = [
                             ['route'=>'superadmin.dashboard','label'=>'Dashboard','icon'=>'grid'],
                             ['route'=>'superadmin.cabang','label'=>'Kelola Cabang','icon'=>'building'],
