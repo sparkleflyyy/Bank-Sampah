@@ -69,6 +69,8 @@ Route::middleware(['auth'])->prefix('superadmin')->name('superadmin.')->group(fu
     Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/cabang', [SuperAdminDashboardController::class, 'cabang'])->name('cabang');
     Route::get('/akun', [SuperAdminDashboardController::class, 'akun'])->name('akun');
-    Route::get('/analisis', [SuperAdminDashboardController::class, 'analisis'])->name('analisis');
     Route::get('/laporan', [SuperAdminDashboardController::class, 'laporan'])->name('laporan');
+    Route::get('/profile', [SuperAdminDashboardController::class, 'profile'])->name('profile');
+    Route::patch('/profile', [SuperAdminDashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profile/password', [SuperAdminDashboardController::class, 'updatePassword'])->name('profile.password');
 });

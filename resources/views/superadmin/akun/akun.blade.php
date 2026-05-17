@@ -94,11 +94,11 @@
 
         {{-- RIGHT: Detail Panel --}}
         <div class="lg:col-span-1">
-            <div class="bg-white rounded-xl border border-app-border p-5 sticky top-20">
+            <div x-data="{ editMode: false }" class="bg-white rounded-xl border border-app-border p-5 sticky top-20">
                 {{-- Header --}}
                 <div class="flex items-center justify-between mb-5">
                     <h3 class="text-sm font-bold text-text-main">Detail Pengguna</h3>
-                    <button class="p-1.5 rounded-lg hover:bg-neutral transition text-text-muted hover:text-primary">
+                    <button @click="editMode = !editMode" :class="editMode ? 'bg-primary text-white' : 'hover:bg-neutral text-text-muted hover:text-primary'" class="p-1.5 rounded-lg transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
                     </button>
                 </div>
@@ -120,6 +120,19 @@
                     <div class="w-20 h-20 rounded-full bg-amber-500 flex items-center justify-center text-white text-2xl font-bold mx-auto mb-3">BP</div>
                     <p class="font-bold text-text-main">Budi Pratama</p>
                     <p class="text-xs text-text-muted mt-0.5">User • Surabaya Timur</p>
+                </div>
+
+                {{-- Cabang Assignment (edit mode only) --}}
+                <div x-show="editMode" x-transition class="mt-4 p-3 bg-tertiary rounded-lg border border-primary/20">
+                    <label class="block text-[10px] font-semibold text-text-muted tracking-wider uppercase mb-1.5">Cabang Terdaftar</label>
+                    <select class="w-full px-3 py-2 border border-app-border rounded-btn text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="">— Belum Punya Cabang —</option>
+                        <option>Bandung Central</option>
+                        <option>Jakarta Kemang</option>
+                        <option>Surabaya Timur</option>
+                        <option>Semarang Barat</option>
+                    </select>
+                    <button class="w-full mt-2 px-3 py-2 bg-primary hover:bg-primary-dark text-white text-xs font-semibold rounded-btn transition">Simpan Perubahan</button>
                 </div>
 
                 {{-- Informasi Kontak --}}
@@ -179,9 +192,10 @@
                     </div>
                 </div>
 
-                {{-- Action Button --}}
-                <div class="mt-5 pt-4 border-t border-app-border">
-                    <button class="w-full px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-semibold rounded-btn transition">Bekukan Akun</button>
+                {{-- Action Buttons --}}
+                <div class="mt-5 pt-4 border-t border-app-border space-y-2">
+                    <button class="w-full px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-semibold rounded-btn transition" x-show="selectedUser !== 3">Bekukan Akun</button>
+                    <button class="w-full px-4 py-2.5 bg-green-50 hover:bg-green-100 text-green-600 text-sm font-semibold rounded-btn transition" x-show="selectedUser === 3">Aktifkan Akun</button>
                 </div>
             </div>
         </div>

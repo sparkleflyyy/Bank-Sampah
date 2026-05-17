@@ -155,6 +155,17 @@
                     <label class="block text-xs font-semibold text-text-main mb-1.5">Alamat Lengkap</label>
                     <textarea rows="3" placeholder="Masukkan alamat lengkap unit..." class="w-full px-3 py-2.5 border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"></textarea>
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-text-main mb-1.5">Latitude</label>
+                        <input type="number" step="0.0000001" placeholder="-6.8940000" class="w-full px-3 py-2.5 border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-text-main mb-1.5">Longitude</label>
+                        <input type="number" step="0.0000001" placeholder="107.6100000" class="w-full px-3 py-2.5 border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"/>
+                    </div>
+                </div>
+                <p class="text-[10px] text-text-muted -mt-3">Dapatkan koordinat dari Google Maps (klik kanan → "What's here?")</p>
 
                 {{-- Divider --}}
                 <div class="border-t border-app-border pt-5">
