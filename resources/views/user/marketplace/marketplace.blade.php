@@ -4,7 +4,7 @@
     {{-- ===== HEADER ===== --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-            <h2 class="text-xl font-bold text-text-main italic">Marketplace Sampah</h2>
+            <h2 class="text-xl font-bold text-text-main">Marketplace Sampah</h2>
             <p class="text-sm text-text-muted mt-1">Temukan sumber daya berkualitas dari jaringan bank sampah kami.</p>
         </div>
         <div class="flex items-center gap-3">
