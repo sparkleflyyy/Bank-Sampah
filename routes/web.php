@@ -44,7 +44,7 @@ Route::post('/update-password', [AuthController::class, 'resetPassword'])
     ->name('password.update');
 
 // User Routes
-Route::middleware(['auth'])->prefix('user')->name('user.')->group(function () {
+Route::middleware(['auth', 'role:nasabah'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
     Route::get('/setoran', [UserDashboardController::class, 'setoran'])->name('setoran');
     Route::get('/pembelian', [UserDashboardController::class, 'pembelian'])->name('pembelian');
@@ -54,7 +54,7 @@ Route::middleware(['auth'])->prefix('user')->name('user.')->group(function () {
 });
 
 // Admin Cabang Routes
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin_cabang'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/setoran', [AdminDashboardController::class, 'transaksiSetoran'])->name('setoran');
     Route::get('/setoran/create', [AdminDashboardController::class, 'createSetoran'])->name('setoran.create');
@@ -65,7 +65,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 });
 
 // Super Admin Routes
-Route::middleware(['auth'])->prefix('superadmin')->name('superadmin.')->group(function () {
+Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/cabang', [SuperAdminDashboardController::class, 'cabang'])->name('cabang');
     Route::get('/akun', [SuperAdminDashboardController::class, 'akun'])->name('akun');
