@@ -25,8 +25,20 @@ class AuthController extends Controller
         if (Auth::attempt(['email' => $request->email, 'password' => $request->password], $request->remember)) {
             $request->session()->regenerate();
 
-            return redirect()->route('user.dashboard')
-                ->with('success', 'Login berhasil!');
+            $user = Auth::user();
+
+            // Blokir user nonaktif
+            if ($user->status === 'nonaktif') {
+                Auth::logout();
+                return back()->withErrors(['email' => 'Akun Anda telah dinonaktifkan. Hubungi admin.'])->withInput();
+            }
+
+            // Redirect berdasarkan role
+            return match ($user->role) {
+                'super_admin'  => redirect()->route('superadmin.dashboard'),
+                'admin_cabang' => redirect()->route('admin.dashboard'),
+                default        => redirect()->route('user.dashboard'),
+            };
         }
 
         return back()->withErrors(['email' => 'Email atau password salah!'])->withInput();
