@@ -62,6 +62,9 @@ Route::middleware(['auth', 'role:admin_cabang'])->prefix('admin')->name('admin.'
     Route::get('/penjualan', [AdminDashboardController::class, 'transaksiPenjualan'])->name('penjualan');
     Route::get('/marketplace', [AdminDashboardController::class, 'listing'])->name('marketplace');
     Route::get('/laporan', [AdminDashboardController::class, 'laporan'])->name('laporan');
+    Route::get('/profil', [AdminDashboardController::class, 'profil'])->name('profil');
+    Route::patch('/profil', [AdminDashboardController::class, 'updateProfil'])->name('profil.update');
+    Route::put('/profil/password', [AdminDashboardController::class, 'updatePassword'])->name('profil.password');
 });
 
 // Super Admin Routes
