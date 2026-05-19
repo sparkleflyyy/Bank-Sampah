@@ -19,7 +19,11 @@ class AuthController extends Controller
     {
         $request->validate([
             'email'    => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
+        ], [
+            'email.required'    => 'Email wajib diisi.',
+            'email.email'       => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
         $user = User::where('email', $request->email)
@@ -47,11 +51,20 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:8|confirmed',
+            'name'     => 'required|string|max:255',
+            'phone'    => 'nullable|string|regex:/^[0-9]+$/|min:10|max:13|unique:users,phone',
+            'address'  => 'nullable|string|max:255|unique:users,address',
+            'email'    => 'required|email|unique:users,email',
+            'password' => 'required|min:6|max:8|confirmed',
+        ], [
+            'phone.regex'     => 'Nomor telepon hanya boleh berisi angka.',
+            'phone.min'       => 'Nomor telepon minimal 10 digit.',
+            'phone.max'       => 'Nomor telepon maksimal 13 digit.',
+            'phone.unique'    => 'Nomor telepon sudah terdaftar. Silakan login.',
+            'email.unique'    => 'Email sudah terdaftar. Silakan login.',
+            'address.unique'  => 'Alamat sudah terdaftar. Silakan login.',
+            'password.min'    => 'Password minimal 6 karakter.',
+            'password.max'    => 'Password maksimal 8 karakter.',
         ]);
 
         User::create([
@@ -120,10 +133,15 @@ class AuthController extends Controller
     }
 
     public function resetPassword(Request $request)
-{
-    $request->validate([
-        'password' => 'required|min:8|confirmed'
-    ]);
+    {
+        $request->validate([
+            'password' => 'required|min:6|max:8|confirmed',
+        ], [
+            'password.required'  => 'Password wajib diisi.',
+            'password.min'       => 'Password minimal 6 karakter.',
+            'password.max'       => 'Password maksimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
 
     $user = User::where('email', session('reset_email'))->first();
 

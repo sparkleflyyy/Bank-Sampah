@@ -20,7 +20,7 @@ Route::get('/dashboard', function () {
 })->middleware('auth');
 
 Route::get('/forgot-password', function () {
-    return view('forgot-password');
+    return view('login-regis.forgot-password');
 })->name('password.request');
 
 Route::post('/forgot-password', [AuthController::class, 'sendOtp'])
@@ -29,9 +29,7 @@ Route::post('/forgot-password', [AuthController::class, 'sendOtp'])
 Route::get('/verify-otp', function () {
 
     $email = session('reset_email');
-
-    return view('otp-verify', compact('email'));
-
+    return view('login-regis.otp-verif', compact('email'));
 })->name('otp.form');
 
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])
