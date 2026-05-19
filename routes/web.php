@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\CabangController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -70,7 +71,13 @@ Route::middleware(['auth', 'role:admin_cabang'])->prefix('admin')->name('admin.'
 // Super Admin Routes
 Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/cabang', [SuperAdminDashboardController::class, 'cabang'])->name('cabang');
+
+    // Kelola Cabang
+    Route::get('/cabang', [CabangController::class, 'index'])->name('cabang');
+    Route::post('/cabang', [CabangController::class, 'store'])->name('cabang.store');
+    Route::patch('/cabang/{cabang}/toggle', [CabangController::class, 'toggleStatus'])->name('cabang.toggle');
+    Route::delete('/cabang/{cabang}', [CabangController::class, 'destroy'])->name('cabang.destroy');
+
     Route::get('/akun', [SuperAdminDashboardController::class, 'akun'])->name('akun');
     Route::get('/laporan', [SuperAdminDashboardController::class, 'laporan'])->name('laporan');
     Route::get('/profile', [SuperAdminDashboardController::class, 'profile'])->name('profile');
