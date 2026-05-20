@@ -153,10 +153,7 @@
         .toggle-pw:hover { color:var(--green-main); }
         .field-error { color:var(--error);font-size:.72rem;margin-top:3px; }
 
-        .pw-strength { margin-top:5px; }
-        .pw-bar { display:flex;gap:4px;margin-bottom:3px; }
-        .pw-bar span { flex:1;height:3px;border-radius:2px;background:var(--border);transition:background .3s; }
-        .pw-hint { font-size:.7rem;color:var(--text-light); }
+
 
         .btn-primary {
             width:100%;padding:12px;
@@ -259,7 +256,11 @@
                 <div class="alert error">{{ session('error') }}</div>
             @endif
             @if($errors->any())
-                <div class="alert error">{{ $errors->first() }}</div>
+                <div class="alert error">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
             @endif
 
             <form method="POST" action="{{ route('register') }}" novalidate>
@@ -279,7 +280,7 @@
                             <label for="phone">NO. TELEPON</label>
                             <div class="input-wrap">
                                 <span class="input-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.39 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.69a16 16 0 0 0 6 6l.94-.94a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.7 16z"/></svg></span>
-                                <input type="tel" id="phone" name="phone" placeholder="08xxxxxxxxxx" value="{{ old('phone') }}" autocomplete="tel" class="{{ $errors->has('phone') ? 'error-input' : '' }}">
+                                <input type="tel" id="phone" name="phone" placeholder="08xxxxxxxxxx" value="{{ old('phone') }}" autocomplete="tel" maxlength="13" oninput="validatePhone(this)" class="{{ $errors->has('phone') ? 'error-input' : '' }}">
                             </div>
                             @error('phone')<div class="field-error">{{ $message }}</div>@enderror
                         </div>
@@ -307,16 +308,13 @@
                         <label for="password">KATA SANDI</label>
                         <div class="input-wrap">
                             <span class="input-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                            <input type="password" id="password" name="password" placeholder="Min. 8 karakter" required autocomplete="new-password" oninput="checkStrength(this.value)" class="{{ $errors->has('password') ? 'error-input' : '' }}">
+                            <input type="password" id="password" name="password" placeholder="6-8 karakter" required autocomplete="new-password" maxlength="8" oninput="validatePassword(this)" class="{{ $errors->has('password') ? 'error-input' : '' }}">
                             <button type="button" class="toggle-pw" onclick="togglePw('password','eye1')" aria-label="Tampilkan/sembunyikan kata sandi">
                                 <svg id="eye1" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                         @error('password')<div class="field-error">{{ $message }}</div>@enderror
-                        <div class="pw-strength">
-                            <div class="pw-bar"><span id="s1"></span><span id="s2"></span><span id="s3"></span><span id="s4"></span></div>
-                            <div class="pw-hint" id="pw-hint">Masukkan kata sandi</div>
-                        </div>
+                        <div class="pw-hint" id="pw-hint" style="font-size:.72rem;color:var(--text-light);margin-top:5px;">Password harus 6-8 karakter</div>
                     </div>
 
                     <div class="field">
@@ -357,20 +355,122 @@
             : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
     }
 
-    function checkStrength(val) {
-        const bars = [document.getElementById('s1'),document.getElementById('s2'),document.getElementById('s3'),document.getElementById('s4')];
-        const hint = document.getElementById('pw-hint');
-        const colors = ['#e53935','#fb8c00','#fdd835','#43a047'];
-        const labels = ['Terlalu lemah','Lemah','Cukup kuat','Kuat'];
-        let score = 0;
-        if(val.length >= 8) score++;
-        if(/[A-Z]/.test(val)) score++;
-        if(/[0-9]/.test(val)) score++;
-        if(/[^A-Za-z0-9]/.test(val)) score++;
-        bars.forEach((b,i) => { b.style.background = i < score ? colors[Math.max(0,score-1)] : '#e0e0d8'; });
-        hint.textContent = val.length === 0 ? 'Masukkan kata sandi' : labels[Math.max(0,score-1)];
-        hint.style.color = val.length === 0 ? '#8a8a8a' : colors[Math.max(0,score-1)];
+    function validatePhone(input) {
+        // Remove non-digit characters
+        const cleaned = input.value.replace(/[^0-9]/g, '');
+        if (cleaned !== input.value) {
+            input.value = cleaned;
+            showPhoneAlert('Nomor telepon hanya boleh berisi angka!');
+        }
+        // Enforce max 13 digits
+        if (input.value.length > 13) {
+            input.value = input.value.slice(0, 13);
+            showPhoneAlert('Nomor telepon maksimal 13 digit!');
+        }
     }
+
+    function showPhoneAlert(message) {
+        // Remove existing phone alert if any
+        const existing = document.getElementById('phone-alert');
+        if (existing) existing.remove();
+
+        const phoneField = document.getElementById('phone').closest('.field');
+        const alertDiv = document.createElement('div');
+        alertDiv.id = 'phone-alert';
+        alertDiv.className = 'field-error';
+        alertDiv.style.display = 'flex';
+        alertDiv.style.alignItems = 'center';
+        alertDiv.style.gap = '5px';
+        alertDiv.style.background = '#fde8e8';
+        alertDiv.style.padding = '6px 10px';
+        alertDiv.style.borderRadius = '6px';
+        alertDiv.style.border = '1px solid #f5c6c6';
+        alertDiv.style.marginTop = '5px';
+        alertDiv.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ' + message;
+        phoneField.appendChild(alertDiv);
+
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.style.transition = 'opacity 0.3s';
+                alertDiv.style.opacity = '0';
+                setTimeout(() => alertDiv.remove(), 300);
+            }
+        }, 3000);
+    }
+
+    function validatePassword(input) {
+        const hint = document.getElementById('pw-hint');
+        const len = input.value.length;
+
+        // Remove existing password alert
+        const existing = document.getElementById('pw-alert');
+        if (existing) existing.remove();
+
+        if (len === 0) {
+            hint.textContent = 'Password harus 6-8 karakter';
+            hint.style.color = 'var(--text-light)';
+        } else if (len < 6) {
+            hint.textContent = 'Password minimal 6 karakter (' + len + '/6)';
+            hint.style.color = '#d32f2f';
+        } else if (len >= 6 && len <= 8) {
+            hint.textContent = 'Password valid ✓ (' + len + '/8)';
+            hint.style.color = '#43a047';
+        }
+
+        // Enforce max 8
+        if (len > 8) {
+            input.value = input.value.slice(0, 8);
+            showPasswordAlert('Password maksimal 8 karakter!');
+            hint.textContent = 'Password valid ✓ (8/8)';
+            hint.style.color = '#43a047';
+        }
+    }
+
+    function showPasswordAlert(message) {
+        const existing = document.getElementById('pw-alert');
+        if (existing) existing.remove();
+
+        const pwField = document.getElementById('password').closest('.field');
+        const alertDiv = document.createElement('div');
+        alertDiv.id = 'pw-alert';
+        alertDiv.className = 'field-error';
+        alertDiv.style.display = 'flex';
+        alertDiv.style.alignItems = 'center';
+        alertDiv.style.gap = '5px';
+        alertDiv.style.background = '#fde8e8';
+        alertDiv.style.padding = '6px 10px';
+        alertDiv.style.borderRadius = '6px';
+        alertDiv.style.border = '1px solid #f5c6c6';
+        alertDiv.style.marginTop = '5px';
+        alertDiv.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ' + message;
+        pwField.appendChild(alertDiv);
+
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.style.transition = 'opacity 0.3s';
+                alertDiv.style.opacity = '0';
+                setTimeout(() => alertDiv.remove(), 300);
+            }
+        }, 3000);
+    }
+
+    // Prevent non-numeric keys on phone field
+    document.getElementById('phone').addEventListener('keypress', function(e) {
+        if (!/[0-9]/.test(e.key)) {
+            e.preventDefault();
+            showPhoneAlert('Nomor telepon hanya boleh berisi angka!');
+        }
+    });
+
+    // Prevent paste of non-numeric content on phone field
+    document.getElementById('phone').addEventListener('paste', function(e) {
+        const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+        if (/[^0-9]/.test(pastedText)) {
+            e.preventDefault();
+            showPhoneAlert('Nomor telepon hanya boleh berisi angka!');
+        }
+    });
 
     document.querySelector('form').addEventListener('submit', function() {
         document.getElementById('reg-btn').disabled = true;
