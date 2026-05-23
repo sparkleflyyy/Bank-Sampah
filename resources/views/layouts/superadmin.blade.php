@@ -90,7 +90,7 @@
                         </div>
                     </div>
                 </header>
-                <main class="p-6">{{ $slot }}</main>
+                <main class="p-6 min-h-0">{{ $slot }}</main>
             </div>
         </div>
     </body>
