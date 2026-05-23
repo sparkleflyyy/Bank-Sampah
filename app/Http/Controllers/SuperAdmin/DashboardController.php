@@ -97,9 +97,88 @@ class DashboardController extends Controller
         return view('superadmin.cabang.cabang');
     }
 
-    public function akun()
+    /**
+     * Halaman kelola akun — data dinamis dari database.
+     */
+    public function akun(Request $request)
     {
-        return view('superadmin.akun.akun');
+        $query = User::with('cabang')
+            ->whereIn('role', ['nasabah', 'admin_cabang']);
+
+        // Filter pencarian nama / email
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter tab role
+        if ($request->filled('role') && $request->role !== 'semua') {
+            $query->where('role', $request->role);
+        }
+
+        $users = $query->latest()->paginate(10)->withQueryString();
+
+        // Daftar cabang untuk dropdown assign
+        $cabangList = Cabang::where('status', 'aktif')
+            ->orderBy('nama_cabang')
+            ->get();
+
+        // Statistik ringkas
+        $totalNasabah    = User::where('role', 'nasabah')->count();
+        $totalAdmin      = User::where('role', 'admin_cabang')->count();
+        $totalAktif      = User::whereIn('role', ['nasabah', 'admin_cabang'])->where('status', 'aktif')->count();
+        $totalNonaktif   = User::whereIn('role', ['nasabah', 'admin_cabang'])->where('status', 'nonaktif')->count();
+
+        return view('superadmin.akun.akun', compact(
+            'users',
+            'cabangList',
+            'totalNasabah',
+            'totalAdmin',
+            'totalAktif',
+            'totalNonaktif'
+        ));
+    }
+
+    /**
+     * Toggle status user (aktif <-> nonaktif).
+     */
+    public function toggleUserStatus(User $user)
+    {
+        // Cegah Super Admin membekukan dirinya sendiri
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Tidak bisa mengubah status akun Anda sendiri.');
+        }
+
+        $user->update([
+            'status' => $user->status === 'aktif' ? 'nonaktif' : 'aktif',
+        ]);
+
+        $statusText = $user->status === 'aktif' ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Akun {$user->name} berhasil {$statusText}!");
+    }
+
+    /**
+     * Assign user ke cabang tertentu.
+     */
+    public function assignCabang(Request $request, User $user)
+    {
+        $request->validate([
+            'cabang_id' => ['nullable', 'exists:cabang,id'],
+        ]);
+
+        $user->update([
+            'cabang_id' => $request->cabang_id,
+        ]);
+
+        $cabangName = $request->cabang_id
+            ? Cabang::find($request->cabang_id)->nama_cabang
+            : 'Tidak Ada';
+
+        return back()->with('success', "Cabang {$user->name} diubah ke: {$cabangName}!");
     }
 
     /**

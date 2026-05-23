@@ -76,6 +76,8 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
     Route::delete('/cabang/{cabang}', [CabangController::class, 'destroy'])->name('cabang.destroy');
 
     Route::get('/akun', [SuperAdminDashboardController::class, 'akun'])->name('akun');
+    Route::patch('/akun/{user}/toggle', [SuperAdminDashboardController::class, 'toggleUserStatus'])->name('akun.toggle');
+    Route::patch('/akun/{user}/assign-cabang', [SuperAdminDashboardController::class, 'assignCabang'])->name('akun.assign-cabang');
     Route::get('/laporan', [SuperAdminDashboardController::class, 'laporan'])->name('laporan');
     Route::get('/profile', [SuperAdminDashboardController::class, 'profile'])->name('profile');
     Route::patch('/profile', [SuperAdminDashboardController::class, 'updateProfile'])->name('profile.update');
