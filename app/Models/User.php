@@ -66,9 +66,9 @@ class User extends Authenticatable
         return $this->hasMany(TransaksiSetoran::class);
     }
 
-    public function transaksiPenjualan(): HasMany
+    public function pesananMarketplace(): HasMany
     {
-        return $this->hasMany(TransaksiPenjualan::class);
+        return $this->hasMany(PesananMarketplace::class);
     }
 
     public function logAktivitas(): HasMany

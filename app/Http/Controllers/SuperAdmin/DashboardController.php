@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cabang;
 use App\Models\Sampah;
 use App\Models\TransaksiSetoran;
-use App\Models\TransaksiPenjualan;
+use App\Models\PesananMarketplace;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -17,16 +17,14 @@ use Illuminate\Validation\Rules\Password;
 
 class DashboardController extends Controller
 {
-    /**
-     * Dashboard Super Admin — data dinamis dari database.
-     */
+    
     public function index()
     {
         // Metric Cards
         $totalCabangAktif = Cabang::where('status', 'aktif')->count();
         $totalNasabah     = User::where('role', 'nasabah')->count();
         $totalSampahKg    = TransaksiSetoran::where('status', 'selesai')->sum('berat');
-        $totalTransaksiRp = TransaksiPenjualan::where('status', 'selesai')->sum('total_harga');
+        $totalTransaksiRp = PesananMarketplace::where('status', 'selesai')->sum('total_harga');
 
         // Chart: Tren Setoran 6 bulan terakhir
         $trenSetoran = [];

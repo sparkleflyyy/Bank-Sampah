@@ -5,18 +5,19 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class TransaksiPenjualan extends Model
+class PesananMarketplace extends Model
 {
-    protected $table = 'transaksi_penjualan';
+    protected $table = 'pesanan_marketplace';
 
     protected $fillable = [
         'cabang_id',
-        'sampah_id',
         'user_id',
+        'produk_marketplace_id',
         'jumlah_kg',
         'total_harga',
+        'bukti_pembayaran',
+        'catatan',
         'status',
-        'tanggal_penjualan',
     ];
 
     protected function casts(): array
@@ -24,7 +25,6 @@ class TransaksiPenjualan extends Model
         return [
             'jumlah_kg' => 'decimal:2',
             'total_harga' => 'decimal:2',
-            'tanggal_penjualan' => 'date',
         ];
     }
 
@@ -33,13 +33,13 @@ class TransaksiPenjualan extends Model
         return $this->belongsTo(Cabang::class);
     }
 
-    public function sampah(): BelongsTo
-    {
-        return $this->belongsTo(Sampah::class);
-    }
-
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function produkMarketplace(): BelongsTo
+    {
+        return $this->belongsTo(ProdukMarketplace::class, 'produk_marketplace_id');
     }
 }

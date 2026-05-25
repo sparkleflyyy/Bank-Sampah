@@ -16,6 +16,8 @@ class Cabang extends Model
         'latitude',
         'longitude',
         'status',
+        'nama_bank',
+        'nomor_rekening',
     ];
 
     protected function casts(): array
@@ -53,9 +55,9 @@ class Cabang extends Model
         return $this->hasMany(TransaksiSetoran::class);
     }
 
-    public function transaksiPenjualan(): HasMany
+    public function pesananMarketplace(): HasMany
     {
-        return $this->hasMany(TransaksiPenjualan::class);
+        return $this->hasMany(PesananMarketplace::class);
     }
 
     public function produkMarketplace(): HasMany

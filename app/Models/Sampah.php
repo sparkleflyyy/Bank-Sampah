@@ -35,9 +35,4 @@ class Sampah extends Model
     {
         return $this->hasMany(TransaksiSetoran::class);
     }
-
-    public function transaksiPenjualan(): HasMany
-    {
-        return $this->hasMany(TransaksiPenjualan::class);
-    }
 }
