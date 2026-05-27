@@ -15,7 +15,7 @@
     <form method="POST" action="{{ route('admin.setoran.store') }}"
         x-data="{
             nasabahId: '{{ old('user_id', '') }}',
-            nasabahList: @js($nasabahList->map(fn($n) => ['id' => $n->id, 'name' => $n->name, 'phone' => $n->phone, 'saldo' => $n->saldo])),
+            nasabahList: @js($nasabahList->map(fn($n) => ['id' => $n->id, 'name' => $n->name, 'email' => $n->email, 'phone' => $n->phone, 'saldo' => $n->saldo])),
             sampahList: @js($sampahList->map(fn($s) => ['id' => $s->id, 'nama' => $s->nama_sampah, 'jenis' => $s->jenis_sampah, 'harga' => $s->harga_per_kg])),
             rows: [{ sampah_id: '', berat: 0, harga: 0 }],
             addRow() { this.rows.push({ sampah_id: '', berat: 0, harga: 0 }) },
@@ -41,14 +41,61 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {{-- Select Nasabah + Date --}}
                 <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-text-main mb-2">Pilih Nasabah</label>
-                        <select name="user_id" x-model="nasabahId" class="w-full appearance-none bg-neutral border border-app-border rounded-btn px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition cursor-pointer" required>
-                            <option value="">-- Pilih Nasabah --</option>
-                            @foreach($nasabahList as $nasabah)
-                                <option value="{{ $nasabah->id }}" {{ old('user_id') == $nasabah->id ? 'selected' : '' }}>{{ $nasabah->name }}</option>
-                            @endforeach
-                        </select>
+                    <div x-data="{
+                        searchQuery: '',
+                        showDropdown: false,
+                        get filteredNasabah() {
+                            if (!this.searchQuery || this.searchQuery.length < 1) return [];
+                            const q = this.searchQuery.toLowerCase();
+                            return nasabahList.filter(n => n.email && n.email.toLowerCase().includes(q)).slice(0, 5);
+                        },
+                        selectNasabah(n) {
+                            nasabahId = n.id.toString();
+                            this.searchQuery = n.email;
+                            this.showDropdown = false;
+                        },
+                        clearSelection() {
+                            nasabahId = '';
+                            this.searchQuery = '';
+                        }
+                    }" @click.outside="showDropdown = false" class="relative">
+                        <label class="block text-xs font-semibold text-text-main mb-2">Cari Nasabah (Email)</label>
+                        <div class="relative">
+                            <div class="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                <svg class="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </div>
+                            <input type="text"
+                                x-model="searchQuery"
+                                @focus="showDropdown = true"
+                                @input="showDropdown = true; if(!searchQuery) clearSelection()"
+                                placeholder="Ketik email nasabah..."
+                                autocomplete="off"
+                                class="w-full pl-10 pr-10 py-2.5 bg-neutral border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
+                            <button type="button" x-show="searchQuery" @click="clearSelection()" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-red-500 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                        <input type="hidden" name="user_id" :value="nasabahId" required/>
+                        {{-- Dropdown Rekomendasi --}}
+                        <div x-show="showDropdown && filteredNasabah.length > 0" x-transition
+                            class="absolute z-20 w-full mt-1 bg-white border border-app-border rounded-xl shadow-lg overflow-hidden">
+                            <template x-for="n in filteredNasabah" :key="n.id">
+                                <button type="button" @click="selectNasabah(n)"
+                                    class="w-full px-4 py-3 text-left hover:bg-tertiary transition flex items-center gap-3 border-b border-app-border last:border-b-0">
+                                    <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-[11px] font-bold flex-shrink-0"
+                                        x-text="n.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase()"></div>
+                                    <div>
+                                        <p class="text-sm font-medium text-text-main" x-text="n.name"></p>
+                                        <p class="text-xs text-text-muted" x-text="n.email"></p>
+                                    </div>
+                                </button>
+                            </template>
+                        </div>
+                        {{-- Pesan tidak ditemukan --}}
+                        <div x-show="showDropdown && searchQuery.length >= 2 && filteredNasabah.length === 0" x-transition
+                            class="absolute z-20 w-full mt-1 bg-white border border-app-border rounded-xl shadow-lg p-4 text-center">
+                            <p class="text-sm text-text-muted">Nasabah tidak ditemukan</p>
+                        </div>
                         @error('user_id')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
