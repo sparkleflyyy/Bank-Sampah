@@ -59,6 +59,8 @@ Route::middleware(['auth', 'role:admin_cabang'])->prefix('admin')->name('admin.'
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/setoran', [AdminDashboardController::class, 'transaksiSetoran'])->name('setoran');
     Route::get('/setoran/create', [AdminDashboardController::class, 'createSetoran'])->name('setoran.create');
+    Route::post('/setoran', [AdminDashboardController::class, 'storeSetoran'])->name('setoran.store');
+    Route::patch('/setoran/{setoran}/status', [AdminDashboardController::class, 'updateSetoranStatus'])->name('setoran.status');
     Route::get('/stok', [AdminDashboardController::class, 'stok'])->name('stok');
     Route::get('/penjualan', [AdminDashboardController::class, 'transaksiPenjualan'])->name('penjualan');
     Route::get('/marketplace', [AdminDashboardController::class, 'listing'])->name('marketplace');
