@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LogAktivitas;
 use App\Models\Sampah;
 use App\Models\TransaksiSetoran;
 use App\Models\User;
@@ -192,9 +193,126 @@ class AdminDashboardController extends Controller
             ->with('success', 'Status setoran berhasil diperbarui.');
     }
 
-    public function stok()
+    /**
+     * Menampilkan halaman manajemen stok sampah dengan data dinamis.
+     */
+    public function stok(Request $request)
     {
-        return view('admin.stok.manajemen_stok');
+        $cabangId = Auth::user()->cabang_id;
+
+        // Query dasar: sampah milik cabang admin yang login
+        $query = Sampah::where('cabang_id', $cabangId);
+
+        // Filter: search nama sampah
+        if ($request->filled('search')) {
+            $query->where('nama_sampah', 'like', '%' . $request->search . '%');
+        }
+
+        // Filter: jenis/kategori sampah
+        if ($request->filled('jenis_sampah')) {
+            $query->where('jenis_sampah', $request->jenis_sampah);
+        }
+
+        // Metric cards (tanpa filter, seluruh data cabang)
+        $metricQuery = Sampah::where('cabang_id', $cabangId);
+        $totalJenis = $metricQuery->count();
+        $totalStok = $metricQuery->sum('stok');
+        $stokHampirHabis = Sampah::where('cabang_id', $cabangId)
+            ->where('stok', '<', 5)
+            ->count();
+
+        // Data stok dengan pagination
+        $stokList = $query->orderBy('nama_sampah')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('admin.stok.manajemen_stok', compact(
+            'stokList',
+            'totalJenis',
+            'totalStok',
+            'stokHampirHabis'
+        ));
+    }
+
+    /**
+     * Menyimpan kategori/jenis sampah baru di cabang admin yang login.
+     */
+    public function storeStokCategory(Request $request)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        $request->validate([
+            'nama_sampah'  => ['required', 'string', 'max:255'],
+            'jenis_sampah' => ['required', 'in:plastik,kertas,logam,kaca'],
+            'harga_per_kg' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $sampah = Sampah::create([
+            'cabang_id'    => $cabangId,
+            'nama_sampah'  => $request->nama_sampah,
+            'jenis_sampah' => $request->jenis_sampah,
+            'harga_per_kg' => $request->harga_per_kg,
+            'stok'         => 0,
+        ]);
+
+        // Catat log aktivitas
+        LogAktivitas::create([
+            'cabang_id'  => $cabangId,
+            'user_id'    => Auth::id(),
+            'tipe'       => 'tambah_kategori',
+            'deskripsi'  => 'Admin ' . Auth::user()->name . ' menambahkan kategori sampah baru: ' . $sampah->nama_sampah . ' (' . $sampah->jenis_sampah . ')',
+        ]);
+
+        return redirect()->route('admin.stok')
+            ->with('success', 'Kategori sampah "' . $sampah->nama_sampah . '" berhasil ditambahkan.');
+    }
+
+    /**
+     * Mengupdate stok sampah secara manual (tambah/kurang) dengan pencatatan log.
+     */
+    public function updateStokManual(Request $request, Sampah $sampah)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        // Pastikan sampah milik cabang admin yang login
+        if ($sampah->cabang_id !== $cabangId) {
+            abort(403);
+        }
+
+        $request->validate([
+            'jumlah'  => ['required', 'numeric', 'min:0.1'],
+            'tipe'    => ['required', 'in:tambah,kurang'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $stokLama = $sampah->stok;
+        $jumlah = $request->jumlah;
+        $tipe = $request->tipe;
+
+        if ($tipe === 'kurang') {
+            // Validasi stok cukup untuk dikurangi
+            if ($jumlah > $stokLama) {
+                return redirect()->route('admin.stok')
+                    ->with('error', 'Stok tidak cukup. Stok saat ini: ' . number_format($stokLama, 1, ',', '.') . ' kg.');
+            }
+            $sampah->decrement('stok', $jumlah);
+        } else {
+            $sampah->increment('stok', $jumlah);
+        }
+
+        $stokBaru = $sampah->fresh()->stok;
+        $alasan = $request->catatan ?? 'Tidak ada catatan';
+
+        // Catat log aktivitas
+        LogAktivitas::create([
+            'cabang_id'  => $cabangId,
+            'user_id'    => Auth::id(),
+            'tipe'       => 'update_stok',
+            'deskripsi'  => 'Admin ' . Auth::user()->name . ' mengubah stok ' . $sampah->nama_sampah . ' dari ' . number_format($stokLama, 1, ',', '.') . 'kg menjadi ' . number_format($stokBaru, 1, ',', '.') . 'kg (Alasan: ' . $alasan . ')',
+        ]);
+
+        return redirect()->route('admin.stok')
+            ->with('success', 'Stok ' . $sampah->nama_sampah . ' berhasil diperbarui dari ' . number_format($stokLama, 1, ',', '.') . ' kg menjadi ' . number_format($stokBaru, 1, ',', '.') . ' kg.');
     }
 
     public function transaksiPenjualan()
