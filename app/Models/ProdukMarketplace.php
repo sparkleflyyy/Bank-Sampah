@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProdukMarketplace extends Model
 {
@@ -11,6 +12,7 @@ class ProdukMarketplace extends Model
 
     protected $fillable = [
         'cabang_id',
+        'jenis_sampah',
         'nama_produk',
         'deskripsi',
         'harga',
@@ -30,5 +32,10 @@ class ProdukMarketplace extends Model
     public function cabang(): BelongsTo
     {
         return $this->belongsTo(Cabang::class);
+    }
+
+    public function pesanan(): HasMany
+    {
+        return $this->hasMany(PesananMarketplace::class, 'produk_marketplace_id');
     }
 }
