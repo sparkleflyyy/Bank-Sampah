@@ -280,35 +280,58 @@ class AdminDashboardController extends Controller
         }
 
         $request->validate([
-            'jumlah'  => ['required', 'numeric', 'min:0.1'],
-            'tipe'    => ['required', 'in:tambah,kurang'],
-            'catatan' => ['nullable', 'string', 'max:500'],
+            'jumlah'       => ['required', 'numeric', 'min:0'],
+            'tipe'         => ['required', 'in:tambah,kurang'],
+            'harga_per_kg' => ['nullable', 'numeric', 'min:0'],
+            'catatan'      => ['nullable', 'string', 'max:500'],
         ]);
 
         $stokLama = $sampah->stok;
+        $hargaLama = $sampah->harga_per_kg;
         $jumlah = $request->jumlah;
         $tipe = $request->tipe;
 
-        if ($tipe === 'kurang') {
-            // Validasi stok cukup untuk dikurangi
-            if ($jumlah > $stokLama) {
-                return redirect()->route('admin.stok')
-                    ->with('error', 'Stok tidak cukup. Stok saat ini: ' . number_format($stokLama, 1, ',', '.') . ' kg.');
+        if ($jumlah > 0) {
+            if ($tipe === 'kurang') {
+                // Validasi stok 0
+                if ($stokLama == 0) {
+                    return redirect()->route('admin.stok')
+                        ->with('error', 'Stok anda 0, tidak dapat mengurangi stok karena stok tidak mencukupi.');
+                }
+                // Validasi jumlah pengurangan tidak melebihi stok
+                if ($jumlah > $stokLama) {
+                    return redirect()->route('admin.stok')
+                        ->with('error', 'Jumlah pengurangan melebihi stok tersedia. Stok saat ini: ' . number_format($stokLama, 1, ',', '.') . ' kg.');
+                }
+                $sampah->decrement('stok', $jumlah);
+            } else {
+                $sampah->increment('stok', $jumlah);
             }
-            $sampah->decrement('stok', $jumlah);
-        } else {
-            $sampah->increment('stok', $jumlah);
+        }
+
+        // Update harga jika ada perubahan
+        $hargaBaru = $hargaLama;
+        if ($request->filled('harga_per_kg') && $request->harga_per_kg != $hargaLama) {
+            $hargaBaru = $request->harga_per_kg;
+            $sampah->update(['harga_per_kg' => $hargaBaru]);
         }
 
         $stokBaru = $sampah->fresh()->stok;
         $alasan = $request->catatan ?? 'Tidak ada catatan';
+
+        // Buat deskripsi log
+        $logDeskripsi = 'Admin ' . Auth::user()->name . ' mengubah stok ' . $sampah->nama_sampah . ' dari ' . number_format($stokLama, 1, ',', '.') . 'kg menjadi ' . number_format($stokBaru, 1, ',', '.') . 'kg';
+        if ($hargaBaru != $hargaLama) {
+            $logDeskripsi .= ', harga dari Rp ' . number_format($hargaLama, 0, ',', '.') . ' menjadi Rp ' . number_format($hargaBaru, 0, ',', '.');
+        }
+        $logDeskripsi .= ' (Alasan: ' . $alasan . ')';
 
         // Catat log aktivitas
         LogAktivitas::create([
             'cabang_id'  => $cabangId,
             'user_id'    => Auth::id(),
             'tipe'       => 'update_stok',
-            'deskripsi'  => 'Admin ' . Auth::user()->name . ' mengubah stok ' . $sampah->nama_sampah . ' dari ' . number_format($stokLama, 1, ',', '.') . 'kg menjadi ' . number_format($stokBaru, 1, ',', '.') . 'kg (Alasan: ' . $alasan . ')',
+            'deskripsi'  => $logDeskripsi,
         ]);
 
         return redirect()->route('admin.stok')

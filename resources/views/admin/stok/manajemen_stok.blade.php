@@ -98,14 +98,13 @@
             </div>
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama sampah..." class="pl-9 pr-4 py-2 bg-white border border-app-border rounded-btn text-sm w-56 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
         </div>
-        <select name="jenis_sampah" onchange="this.form.submit()" class="px-3 py-2 border border-app-border rounded-btn text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary">
+        <select name="jenis_sampah" onchange="this.form.submit()" class="px-3 py-2 pr-8 border border-app-border rounded-btn text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary" style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27%3E%3Cpath fill=%27%238A8A7A%27 d=%27M6 8L1 3h10z%27/%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 0.5rem center;">
             <option value="">Semua Jenis</option>
             <option value="plastik" {{ request('jenis_sampah') === 'plastik' ? 'selected' : '' }}>Plastik</option>
             <option value="kertas" {{ request('jenis_sampah') === 'kertas' ? 'selected' : '' }}>Kertas</option>
             <option value="logam" {{ request('jenis_sampah') === 'logam' ? 'selected' : '' }}>Logam</option>
             <option value="kaca" {{ request('jenis_sampah') === 'kaca' ? 'selected' : '' }}>Kaca</option>
         </select>
-        @if(request('search'))<input type="hidden" name="search" value="{{ request('search') }}">@endif
         <span class="ml-auto text-xs text-text-muted">Menampilkan {{ $stokList->firstItem() ?? 0 }}-{{ $stokList->lastItem() ?? 0 }} dari {{ $stokList->total() }} jenis sampah</span>
     </form>
 
@@ -167,7 +166,7 @@
                         </td>
                         <td class="px-5 py-4 text-right">
                             <button
-                                @click="updateSampah = { id: {{ $sampah->id }}, nama: '{{ addslashes($sampah->nama_sampah) }}', stok: {{ $sampah->stok }} }; showUpdateModal = true"
+                                @click="updateSampah = { id: {{ $sampah->id }}, nama: '{{ addslashes($sampah->nama_sampah) }}', stok: {{ $sampah->stok }}, harga: {{ $sampah->harga_per_kg }} }; showUpdateModal = true"
                                 class="text-xs font-semibold text-primary hover:text-primary-dark transition">
                                 Update Stok
                             </button>
@@ -253,30 +252,53 @@
                         <span x-text="updateSampah.nama"></span>
                         — Stok saat ini: <span class="font-semibold" x-text="updateSampah.stok"></span> kg
                     </p>
+                    <p class="text-xs text-text-muted mt-0.5">
+                        Harga saat ini: <span class="font-semibold text-primary" x-text="'Rp ' + Number(updateSampah.harga || 0).toLocaleString('id-ID')"></span> / kg
+                    </p>
                 </div>
                 <button @click="showUpdateModal=false" class="p-1.5 rounded-lg hover:bg-neutral transition"><svg class="w-5 h-5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
             </div>
             {{-- Form --}}
-            <form method="POST" :action="`{{ url('admin/stok') }}/${updateSampah.id}/update-manual`" x-data="{ tipe: 'tambah' }">
+            <form method="POST" :action="`{{ url('admin/stok') }}/${updateSampah.id}/update`" x-data="{ tipe: 'tambah', jumlah: '', errorMsg: '' }" @submit.prevent="
+                errorMsg = '';
+                if (parseFloat(jumlah) > 0 && tipe === 'kurang' && updateSampah.stok == 0) {
+                    errorMsg = 'Stok anda 0, tidak dapat mengurangi stok karena stok tidak mencukupi.';
+                    return;
+                }
+                if (parseFloat(jumlah) > 0 && tipe === 'kurang' && parseFloat(jumlah) > parseFloat(updateSampah.stok)) {
+                    errorMsg = 'Jumlah pengurangan melebihi stok tersedia.';
+                    return;
+                }
+                $el.submit();
+            ">
                 @csrf
                 @method('PATCH')
                 <div class="px-6 py-5 space-y-5">
+                    {{-- Client-side error message --}}
+                    <div x-show="errorMsg" x-transition class="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-center gap-2">
+                        <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+                        <span x-text="errorMsg"></span>
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-text-main mb-1.5">Tipe Update</label>
                         <div class="flex items-center gap-4">
                             <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="radio" name="tipe" value="tambah" x-model="tipe" class="w-4 h-4 text-primary border-app-border focus:ring-primary"/>
+                                <input type="radio" name="tipe" value="tambah" x-model="tipe" @change="errorMsg = ''" class="w-4 h-4 text-primary border-app-border focus:ring-primary"/>
                                 <span class="text-sm text-text-main font-medium">Tambah Stok</span>
                             </label>
                             <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="radio" name="tipe" value="kurang" x-model="tipe" class="w-4 h-4 text-red-600 border-app-border focus:ring-red-500"/>
+                                <input type="radio" name="tipe" value="kurang" x-model="tipe" @change="errorMsg = ''" class="w-4 h-4 text-red-600 border-app-border focus:ring-red-500"/>
                                 <span class="text-sm text-text-main font-medium">Kurangi Stok</span>
                             </label>
                         </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-text-main mb-1.5">Jumlah (Kg)</label>
-                        <input type="number" name="jumlah" step="0.1" min="0.1" placeholder="Masukkan jumlah..." required class="w-full px-3 py-2.5 border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"/>
+                        <input type="number" name="jumlah" x-model="jumlah" step="0.1" min="0" placeholder="Masukkan jumlah (0 jika hanya ubah harga)..." required @input="errorMsg = ''" class="w-full px-3 py-2.5 border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-text-main mb-1.5">Harga per Kg (Rp) <span class="text-text-muted font-normal">(kosongkan jika tidak berubah)</span></label>
+                        <input type="number" name="harga_per_kg" :placeholder="'Harga saat ini: Rp ' + Number(updateSampah.harga || 0).toLocaleString('id-ID')" min="0" step="100" class="w-full px-3 py-2.5 border border-app-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"/>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-text-main mb-1.5">Catatan <span class="text-text-muted font-normal">(opsional)</span></label>
@@ -285,7 +307,7 @@
                 </div>
                 {{-- Footer --}}
                 <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-app-border">
-                    <button type="button" @click="showUpdateModal=false" class="px-4 py-2.5 text-sm font-semibold text-text-sub hover:text-text-main transition">Batal</button>
+                    <button type="button" @click="showUpdateModal=false; errorMsg=''" class="px-4 py-2.5 text-sm font-semibold text-text-sub hover:text-text-main transition">Batal</button>
                     <button type="submit" class="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-btn transition">Konfirmasi Update</button>
                 </div>
             </form>
