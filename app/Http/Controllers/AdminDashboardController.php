@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
+use App\Models\PesananMarketplace;
+use App\Models\ProdukMarketplace;
 use App\Models\Sampah;
 use App\Models\TransaksiSetoran;
 use App\Models\User;
@@ -10,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 
 class AdminDashboardController extends Controller
@@ -338,14 +341,305 @@ class AdminDashboardController extends Controller
             ->with('success', 'Stok ' . $sampah->nama_sampah . ' berhasil diperbarui dari ' . number_format($stokLama, 1, ',', '.') . ' kg menjadi ' . number_format($stokBaru, 1, ',', '.') . ' kg.');
     }
 
-    public function transaksiPenjualan()
+    /**
+     * Menampilkan halaman pesanan masuk marketplace cabang admin.
+     */
+    public function transaksiPenjualan(Request $request)
     {
-        return view('admin.transaksi-penjualan.transaksi-penjualan');
+        $cabangId = Auth::user()->cabang_id;
+
+        // Query pesanan masuk untuk cabang ini
+        $query = PesananMarketplace::with(['user', 'produkMarketplace'])
+            ->where('cabang_id', $cabangId);
+
+        // Filter: status
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Filter: search nama pembeli
+        if ($request->filled('search')) {
+            $query->whereHas('user', function ($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        // Metric counts per status
+        $baseQuery = PesananMarketplace::where('cabang_id', $cabangId);
+        $countMenunggu = (clone $baseQuery)->whereIn('status', ['menunggu_pembayaran', 'dibayar'])->count();
+        $countDikonfirmasi = (clone $baseQuery)->where('status', 'dikonfirmasi')->count();
+        $countSelesai = (clone $baseQuery)->where('status', 'selesai')->count();
+        $countDitolak = (clone $baseQuery)->where('status', 'ditolak')->count();
+
+        $pesananList = $query->orderBy('created_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('admin.transaksi-penjualan.transaksi-penjualan', compact(
+            'pesananList',
+            'countMenunggu',
+            'countDikonfirmasi',
+            'countSelesai',
+            'countDitolak'
+        ));
     }
 
+    /**
+     * Mengubah status pesanan marketplace (dikonfirmasi, selesai, ditolak).
+     * Trigger: Kurangi/refund stok di produk_marketplace dan sampah.
+     */
+    public function updatePesananStatus(Request $request, PesananMarketplace $pesanan)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        // Pastikan pesanan milik cabang admin yang login
+        if ($pesanan->cabang_id !== $cabangId) {
+            abort(403);
+        }
+
+        $request->validate([
+            'status' => ['required', 'in:dikonfirmasi,selesai,ditolak'],
+        ]);
+
+        $oldStatus = $pesanan->status;
+        $newStatus = $request->status;
+
+        if ($oldStatus === $newStatus) {
+            return redirect()->route('admin.penjualan')
+                ->with('info', 'Status tidak berubah.');
+        }
+
+        DB::transaction(function () use ($pesanan, $oldStatus, $newStatus) {
+            $produk = $pesanan->produkMarketplace;
+            $jumlahKg = $pesanan->jumlah_kg;
+
+            // Status lama sudah dikonfirmasi/selesai → refund stok jika diubah ke ditolak
+            $wasConfirmed = in_array($oldStatus, ['dikonfirmasi', 'selesai']);
+            $willConfirm = in_array($newStatus, ['dikonfirmasi', 'selesai']);
+
+            // Refund stok jika sebelumnya sudah dikonfirmasi, sekarang ditolak
+            if ($wasConfirmed && !$willConfirm) {
+                // Kembalikan stok produk marketplace
+                $produk->increment('stok_tersedia', $jumlahKg);
+
+                // Cek apakah masih ada pesanan aktif (dikonfirmasi) lainnya
+                $pesananAktifLain = PesananMarketplace::where('produk_marketplace_id', $produk->id)
+                    ->where('id', '!=', $pesanan->id)
+                    ->where('status', 'dikonfirmasi')
+                    ->exists();
+                $produk->update(['status' => $pesananAktifLain ? 'proses' : 'tersedia']);
+
+                // Kembalikan stok fisik sampah di cabang
+                $this->adjustSampahStok($pesanan->cabang_id, $produk->jenis_sampah, $jumlahKg, 'tambah');
+            }
+
+            // Kurangi stok jika baru dikonfirmasi dari status belum dikonfirmasi
+            if (!$wasConfirmed && $willConfirm) {
+                // Kurangi stok produk marketplace
+                $produk->decrement('stok_tersedia', $jumlahKg);
+                if ($produk->fresh()->stok_tersedia <= 0) {
+                    $produk->update(['status' => 'terjual']);
+                } else {
+                    $produk->update(['status' => 'proses']);
+                }
+
+                // Kurangi stok fisik sampah di cabang
+                $this->adjustSampahStok($pesanan->cabang_id, $produk->jenis_sampah, $jumlahKg, 'kurang');
+            }
+
+            $pesanan->update(['status' => $newStatus]);
+        });
+
+        return redirect()->route('admin.penjualan')
+            ->with('success', 'Status pesanan berhasil diperbarui.');
+    }
+
+    /**
+     * Helper: Menyesuaikan stok fisik sampah berdasarkan jenis_sampah di cabang.
+     */
+    private function adjustSampahStok(int $cabangId, string $jenisSampah, float $jumlahKg, string $tipe): void
+    {
+        $sampahList = Sampah::where('cabang_id', $cabangId)
+            ->where('jenis_sampah', $jenisSampah)
+            ->orderBy('stok', 'desc')
+            ->get();
+
+        $remaining = $jumlahKg;
+
+        foreach ($sampahList as $sampah) {
+            if ($remaining <= 0) break;
+
+            if ($tipe === 'kurang') {
+                $deduct = min($sampah->stok, $remaining);
+                $sampah->decrement('stok', $deduct);
+                $remaining -= $deduct;
+            } else {
+                $sampah->increment('stok', $remaining);
+                $remaining = 0;
+            }
+        }
+    }
+
+    /**
+     * Menampilkan halaman listing produk marketplace cabang admin.
+     */
     public function listing()
     {
-        return view('admin.listing.listing');
+        $cabangId = Auth::user()->cabang_id;
+
+        // Ambil semua produk marketplace milik cabang
+        $produkList = ProdukMarketplace::where('cabang_id', $cabangId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        // Hitung total stok tersedia di marketplace
+        $totalStokMarketplace = $produkList->sum('stok_tersedia');
+
+        // Hitung stok fisik per jenis sampah di cabang
+        $stokPerJenis = Sampah::where('cabang_id', $cabangId)
+            ->select('jenis_sampah', DB::raw('SUM(stok) as total_stok'))
+            ->groupBy('jenis_sampah')
+            ->pluck('total_stok', 'jenis_sampah')
+            ->toArray();
+
+        // Count per status
+        $countTersedia = $produkList->where('status', 'tersedia')->count();
+        $countProses = $produkList->where('status', 'proses')->count();
+        $countTerjual = $produkList->where('status', 'terjual')->count();
+        $countDitutup = $produkList->where('status', 'ditutup')->count();
+
+        return view('admin.listing.listing', compact(
+            'produkList',
+            'totalStokMarketplace',
+            'stokPerJenis',
+            'countTersedia',
+            'countProses',
+            'countTerjual',
+            'countDitutup'
+        ));
+    }
+
+    /**
+     * Menyimpan listing produk marketplace baru.
+     * Validasi: stok listing tidak boleh melebihi stok fisik di sampah.
+     */
+    public function storeListing(Request $request)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        $request->validate([
+            'nama_produk'   => ['required', 'string', 'max:255'],
+            'jenis_sampah'  => ['required', 'in:plastik,kertas,logam,kaca'],
+            'harga'         => ['required', 'numeric', 'min:1'],
+            'stok_tersedia'  => ['required', 'numeric', 'min:0.1'],
+            'deskripsi'     => ['nullable', 'string', 'max:1000'],
+            'gambar'        => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+        ]);
+
+        // Validasi: stok listing tidak boleh melebihi stok fisik
+        $stokFisik = Sampah::where('cabang_id', $cabangId)
+            ->where('jenis_sampah', $request->jenis_sampah)
+            ->sum('stok');
+
+        if ($request->stok_tersedia > $stokFisik) {
+            return redirect()->route('admin.marketplace')
+                ->with('error', 'Stok listing (' . number_format($request->stok_tersedia, 1, ',', '.') . ' kg) melebihi stok fisik gudang (' . number_format($stokFisik, 1, ',', '.') . ' kg) untuk jenis ' . $request->jenis_sampah . '.');
+        }
+
+        // Upload gambar jika ada
+        $gambarPath = null;
+        if ($request->hasFile('gambar')) {
+            $gambarPath = $request->file('gambar')->store('listings', 'public');
+        }
+
+        ProdukMarketplace::create([
+            'cabang_id'     => $cabangId,
+            'jenis_sampah'  => $request->jenis_sampah,
+            'nama_produk'   => $request->nama_produk,
+            'deskripsi'     => $request->deskripsi,
+            'harga'         => $request->harga,
+            'stok_tersedia' => $request->stok_tersedia,
+            'gambar'        => $gambarPath,
+            'status'        => 'tersedia',
+        ]);
+
+        return redirect()->route('admin.marketplace')
+            ->with('success', 'Listing "' . $request->nama_produk . '" berhasil dipublikasikan.');
+    }
+
+    /**
+     * Menutup listing produk marketplace.
+     */
+    public function closeListing(ProdukMarketplace $listing)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        if ($listing->cabang_id !== $cabangId) {
+            abort(403);
+        }
+
+        $listing->update(['status' => 'ditutup']);
+
+        return redirect()->route('admin.marketplace')
+            ->with('success', 'Listing "' . $listing->nama_produk . '" berhasil ditutup.');
+    }
+
+    /**
+     * Mengupdate listing produk marketplace.
+     */
+    public function updateListing(Request $request, ProdukMarketplace $listing)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        if ($listing->cabang_id !== $cabangId) {
+            abort(403);
+        }
+
+        $request->validate([
+            'nama_produk'   => ['required', 'string', 'max:255'],
+            'jenis_sampah'  => ['required', 'in:plastik,kertas,logam,kaca'],
+            'harga'         => ['required', 'numeric', 'min:1'],
+            'stok_tersedia' => ['required', 'numeric', 'min:0.1'],
+            'deskripsi'     => ['nullable', 'string', 'max:1000'],
+            'gambar'        => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+        ]);
+
+        // Validasi: stok listing tidak boleh melebihi stok fisik
+        $stokFisik = Sampah::where('cabang_id', $cabangId)
+            ->where('jenis_sampah', $request->jenis_sampah)
+            ->sum('stok');
+
+        if ($request->stok_tersedia > $stokFisik) {
+            return redirect()->route('admin.marketplace')
+                ->with('error', 'Stok listing (' . number_format($request->stok_tersedia, 1, ',', '.') . ' kg) melebihi stok fisik gudang (' . number_format($stokFisik, 1, ',', '.') . ' kg) untuk jenis ' . $request->jenis_sampah . '.');
+        }
+
+        $data = [
+            'nama_produk'   => $request->nama_produk,
+            'jenis_sampah'  => $request->jenis_sampah,
+            'harga'         => $request->harga,
+            'stok_tersedia' => $request->stok_tersedia,
+            'deskripsi'     => $request->deskripsi,
+        ];
+
+        // Upload gambar baru jika ada
+        if ($request->hasFile('gambar')) {
+            // Hapus gambar lama jika ada
+            if ($listing->gambar && Storage::disk('public')->exists($listing->gambar)) {
+                Storage::disk('public')->delete($listing->gambar);
+            }
+            $data['gambar'] = $request->file('gambar')->store('listings', 'public');
+        }
+
+        // Update status berdasarkan stok
+        if ($request->stok_tersedia > 0 && $listing->status === 'terjual') {
+            $data['status'] = 'tersedia';
+        }
+
+        $listing->update($data);
+
+        return redirect()->route('admin.marketplace')
+            ->with('success', 'Listing "' . $listing->nama_produk . '" berhasil diperbarui.');
     }
 
     public function laporan()
