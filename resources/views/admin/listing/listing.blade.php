@@ -6,14 +6,18 @@
         showEdit: false,
         editData: {},
         tab: 'tersedia',
-        stokPerJenis: @js($stokPerJenis),
-        selectedJenis: 'plastik',
-        editSelectedJenis: '',
-        get maxStok() { return parseFloat(this.stokPerJenis[this.selectedJenis] || 0).toFixed(1); },
-        get editMaxStok() { return parseFloat(this.stokPerJenis[this.editSelectedJenis] || 0).toFixed(1); },
+        sampahList: @js($sampahList->map(fn($s) => ['id' => $s->id, 'nama' => $s->nama_sampah, 'jenis' => $s->jenis_sampah, 'harga' => $s->harga_per_kg, 'stok' => floatval($s->stok)])),
+        selectedSampahId: '',
+        editSelectedSampahId: '',
+        get selectedSampah() { return this.sampahList.find(s => s.id == this.selectedSampahId); },
+        get editSelectedSampah() { return this.sampahList.find(s => s.id == this.editSelectedSampahId); },
+        get maxStok() { let s = this.selectedSampah; return s ? parseFloat(s.stok).toFixed(1) : '0.0'; },
+        get editMaxStok() { let s = this.editSelectedSampah; return s ? parseFloat(s.stok).toFixed(1) : '0.0'; },
+        get selectedJenis() { let s = this.selectedSampah; return s ? s.jenis : ''; },
+        get editSelectedJenis() { let s = this.editSelectedSampah; return s ? s.jenis : ''; },
         openEdit(produk) {
             this.editData = produk;
-            this.editSelectedJenis = produk.jenis_sampah;
+            this.editSelectedSampahId = produk.sampah_id || '';
             this.showEdit = true;
         }
     }">
@@ -108,10 +112,14 @@
                             Semua Stok Terjual
                         </div>
                     @else
-                        <div class="flex items-center justify-center gap-1.5 py-2 text-xs text-text-muted">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
-                            Listing Ditutup
-                        </div>
+                        <form action="{{ route('admin.marketplace.reopen', $produk) }}" method="POST" onsubmit="return confirm('Yakin ingin membuka kembali listing ini? Listing akan kembali aktif dan dapat dilihat oleh pembeli.')">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 py-2 border border-primary rounded-btn text-xs font-semibold text-primary hover:bg-tertiary transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"/></svg>
+                                Buka Kembali
+                            </button>
+                        </form>
                     @endif
                 </div>
             </div>

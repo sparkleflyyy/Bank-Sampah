@@ -1,37 +1,57 @@
 {{-- Shared form fields for Create & Edit listing --}}
 @php $isEdit = ($mode ?? 'create') === 'edit'; @endphp
 
-{{-- Jenis Material --}}
+{{-- Jenis Sampah (Dropdown dari Manajemen Stok) --}}
 <div>
-    <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Jenis Material</label>
-    <div class="grid grid-cols-2 gap-2">
-        @php
-            $jenisOptions = [
-                'plastik' => ['label' => 'Plastik', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
-                'kertas' => ['label' => 'Kertas/Kardus', 'icon' => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z'],
-                'logam' => ['label' => 'Logam/Besi', 'icon' => 'M21.75 6.75a4.5 4.5 0 01-4.884 4.484c-1.076-.091-2.264.071-2.95.904l-7.152 8.684a2.548 2.548 0 11-3.586-3.586l8.684-7.152c.833-.686.995-1.874.904-2.95a4.5 4.5 0 016.336-4.486l-3.276 3.276a3.004 3.004 0 002.25 2.25l3.276-3.276c.256.565.398 1.192.398 1.852z'],
-                'kaca' => ['label' => 'Kaca', 'icon' => 'M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5'],
-            ];
-        @endphp
-        @foreach($jenisOptions as $key => $option)
-            <label class="cursor-pointer">
-                <input type="radio" name="jenis_sampah" value="{{ $key }}" class="hidden peer"
-                    @if($isEdit)
-                        x-bind:checked="editData.jenis_sampah === '{{ $key }}'"
-                        @change="editSelectedJenis = '{{ $key }}'"
-                    @else
-                        @if($key === 'plastik') checked @endif
-                        @change="selectedJenis = '{{ $key }}'"
-                    @endif
-                />
-                <div class="peer-checked:border-primary peer-checked:bg-tertiary border border-app-border rounded-lg p-3 text-center transition">
-                    <svg class="w-5 h-5 mx-auto mb-1 text-text-sub" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $option['icon'] }}"/></svg>
-                    <p class="text-xs font-semibold text-text-main">{{ $option['label'] }}</p>
-                    <p class="text-[10px] text-text-muted">Stok: {{ number_format($stokPerJenis[$key] ?? 0, 1, ',', '.') }}Kg</p>
-                </div>
-            </label>
-        @endforeach
+    <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Jenis Sampah</label>
+    <div class="relative">
+        <select
+            @if($isEdit)
+                x-model="editSelectedSampahId"
+            @else
+                x-model="selectedSampahId"
+            @endif
+            @change="$el.form.querySelector('[name=jenis_sampah]').value = {{ $isEdit ? 'editSelectedJenis' : 'selectedJenis' }}"
+            class="w-full appearance-none bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition cursor-pointer pr-10"
+            required
+        >
+            <option value="">Pilih jenis sampah...</option>
+            <template x-for="s in sampahList" :key="s.id">
+                <option :value="s.id" x-text="s.nama"></option>
+            </template>
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+            <svg class="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </div>
     </div>
+    {{-- Hidden input: mengirim jenis_sampah (kategori) ke backend --}}
+    <input type="hidden" name="jenis_sampah"
+        @if($isEdit)
+            :value="editSelectedJenis"
+        @else
+            :value="selectedJenis"
+        @endif
+    />
+
+    {{-- Stok Info --}}
+    <div class="mt-2"
+        x-show="{{ $isEdit ? 'editSelectedSampahId' : 'selectedSampahId' }}"
+        x-transition>
+        <div class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm"
+            :class="{{ $isEdit ? 'editSelectedSampah' : 'selectedSampah' }} && parseFloat({{ $isEdit ? 'editSelectedSampah' : 'selectedSampah' }}.stok) > 0
+                ? 'bg-green-50 border border-green-200'
+                : 'bg-red-50 border border-red-200'">
+            <template x-if="{{ $isEdit ? 'editSelectedSampah' : 'selectedSampah' }} && parseFloat({{ $isEdit ? 'editSelectedSampah' : 'selectedSampah' }}.stok) > 0">
+                <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            </template>
+            <template x-if="{{ $isEdit ? 'editSelectedSampah' : 'selectedSampah' }} && parseFloat({{ $isEdit ? 'editSelectedSampah' : 'selectedSampah' }}.stok) <= 0">
+                <svg class="w-4 h-4 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </template>
+            <span :class="parseFloat({{ $isEdit ? 'editMaxStok' : 'maxStok' }}) > 0 ? 'text-green-700 font-semibold' : 'text-red-600 font-semibold'"
+                x-text="'Stok tersedia: ' + {{ $isEdit ? 'editMaxStok' : 'maxStok' }} + ' Kg'"></span>
+        </div>
+    </div>
+    @error('jenis_sampah') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
 </div>
 
 {{-- Foto Produk --}}
@@ -58,10 +78,11 @@
         <input type="number" name="stok_tersedia" step="0.1" min="0.1" placeholder="0.0"
             class="flex-1 bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
             required
+            :max="{{ $isEdit ? 'editMaxStok' : 'maxStok' }}"
             @if($isEdit) x-bind:value="editData.stok_tersedia" @else value="{{ old('stok_tersedia') }}" @endif
         />
         <span class="px-3 py-2 bg-tertiary text-primary text-xs font-bold rounded-btn border border-primary/20"
-            x-text="'MAX: ' + {{ $isEdit ? 'editMaxStok' : 'maxStok' }}"></span>
+            x-text="'MAX: ' + {{ $isEdit ? 'editMaxStok' : 'maxStok' }} + ' Kg'"></span>
     </div>
     <p class="text-[10px] text-text-muted mt-1">*Berat tidak boleh melebihi stok gudang saat ini</p>
     @error('stok_tersedia') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
