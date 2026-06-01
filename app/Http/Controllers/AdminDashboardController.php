@@ -495,12 +495,10 @@ class AdminDashboardController extends Controller
         // Hitung total stok tersedia di marketplace
         $totalStokMarketplace = $produkList->sum('stok_tersedia');
 
-        // Hitung stok fisik per jenis sampah di cabang
-        $stokPerJenis = Sampah::where('cabang_id', $cabangId)
-            ->select('jenis_sampah', DB::raw('SUM(stok) as total_stok'))
-            ->groupBy('jenis_sampah')
-            ->pluck('total_stok', 'jenis_sampah')
-            ->toArray();
+        // Ambil data sampah individual dari Manajemen Stok untuk dropdown
+        $sampahList = Sampah::where('cabang_id', $cabangId)
+            ->orderBy('nama_sampah')
+            ->get();
 
         // Count per status
         $countTersedia = $produkList->where('status', 'tersedia')->count();
@@ -511,7 +509,7 @@ class AdminDashboardController extends Controller
         return view('admin.listing.listing', compact(
             'produkList',
             'totalStokMarketplace',
-            'stokPerJenis',
+            'sampahList',
             'countTersedia',
             'countProses',
             'countTerjual',
@@ -582,6 +580,28 @@ class AdminDashboardController extends Controller
 
         return redirect()->route('admin.marketplace')
             ->with('success', 'Listing "' . $listing->nama_produk . '" berhasil ditutup.');
+    }
+
+    /**
+     * Membuka kembali listing produk marketplace yang sudah ditutup.
+     */
+    public function reopenListing(ProdukMarketplace $listing)
+    {
+        $cabangId = Auth::user()->cabang_id;
+
+        if ($listing->cabang_id !== $cabangId) {
+            abort(403);
+        }
+
+        if ($listing->status !== 'ditutup') {
+            return redirect()->route('admin.marketplace')
+                ->with('error', 'Listing hanya dapat dibuka kembali jika statusnya "Ditutup".');
+        }
+
+        $listing->update(['status' => 'tersedia']);
+
+        return redirect()->route('admin.marketplace')
+            ->with('success', 'Listing "' . $listing->nama_produk . '" berhasil dibuka kembali.');
     }
 
     /**
