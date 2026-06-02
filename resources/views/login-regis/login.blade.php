@@ -186,6 +186,11 @@
         .toggle-pw svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .toggle-pw:hover { color: var(--green-main); }
 
+        input::-ms-reveal,
+        input::-ms-clear {
+            display: none !important;
+        }
+
         .field-error { color: var(--error); font-size: .76rem; margin-top: 5px; display: none; }
 
         .remember-row { display: flex; align-items: center; gap: 9px; cursor: pointer; }
@@ -344,12 +349,14 @@
                         </span>
                         <input type="password" id="password" name="password"
                                placeholder="••••••••"
+                               maxlength="8"
                                autocomplete="current-password" required
                                class="{{ $errors->has('password') ? 'error-input' : '' }}">
                         <button type="button" class="toggle-pw" onclick="togglePw()" aria-label="Tampilkan/sembunyikan kata sandi">
                             <svg id="eye-icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
+                    <div id="password-error" class="field-error" style="display:none; color:#b71c1c; font-size:.8rem; margin-top:6px;"></div>
                     @error('password')<div class="field-error" style="display:block">{{ $message }}</div>@enderror
                 </div>
 
@@ -387,9 +394,33 @@
             : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
     }
 
-    document.querySelector('form').addEventListener('submit', function() {
-        document.getElementById('login-btn').disabled = true;
-        document.getElementById('login-btn').textContent = 'Memproses...';
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const password = document.getElementById('password').value;
+        const btn = document.getElementById('login-btn');
+        const errorDiv = document.getElementById('password-error');
+
+        // Reset error
+        errorDiv.style.display = 'none';
+        errorDiv.textContent = '';
+
+        if (password.length < 6) {
+            e.preventDefault();
+            errorDiv.textContent = 'Kata sandi terlalu pendek! Kata sandi minimal 6 karakter.';
+            errorDiv.style.display = 'block';
+            document.getElementById('password').focus();
+            return false;
+        }
+
+        if (password.length > 8) {
+            e.preventDefault();
+            errorDiv.textContent = 'Kata sandi terlalu panjang! Kata sandi maksimal 8 karakter.';
+            errorDiv.style.display = 'block';
+            document.getElementById('password').focus();
+            return false;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Memproses...';
     });
 </script>
 </body>

@@ -153,6 +153,12 @@
         .toggle-pw:hover { color:var(--green-main); }
         .field-error { color:var(--error);font-size:.72rem;margin-top:3px; }
 
+        /* Sembunyikan icon mata bawaan browser */
+        input::-ms-reveal,
+        input::-ms-clear {
+            display: none !important;
+        }
+
 
 
         .btn-primary {
@@ -274,6 +280,7 @@
                                 <span class="input-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
                                 <input type="text" id="name" name="name" placeholder="Nama lengkap" value="{{ old('name') }}" required autocomplete="name" class="{{ $errors->has('name') ? 'error-input' : '' }}">
                             </div>
+                            <div id="name-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                             @error('name')<div class="field-error">{{ $message }}</div>@enderror
                         </div>
                         <div class="field">
@@ -282,6 +289,7 @@
                                 <span class="input-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.39 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.69a16 16 0 0 0 6 6l.94-.94a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.7 16z"/></svg></span>
                                 <input type="tel" id="phone" name="phone" placeholder="08xxxxxxxxxx" value="{{ old('phone') }}" autocomplete="tel" maxlength="13" oninput="validatePhone(this)" class="{{ $errors->has('phone') ? 'error-input' : '' }}">
                             </div>
+                            <div id="phone-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                             @error('phone')<div class="field-error">{{ $message }}</div>@enderror
                         </div>
                     </div>
@@ -292,6 +300,7 @@
                             <span class="input-icon"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg></span>
                             <input type="email" id="email" name="email" placeholder="nama@email.com" value="{{ old('email') }}" required autocomplete="email" class="{{ $errors->has('email') ? 'error-input' : '' }}">
                         </div>
+                        <div id="email-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                         @error('email')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
 
@@ -301,6 +310,7 @@
                             <span class="input-icon"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
                             <input type="text" id="address" name="address" placeholder="Alamat lengkap Anda" value="{{ old('address') }}" class="{{ $errors->has('address') ? 'error-input' : '' }}">
                         </div>
+                        <div id="address-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                         @error('address')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
 
@@ -313,8 +323,9 @@
                                 <svg id="eye1" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
+                        <div id="password-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                         @error('password')<div class="field-error">{{ $message }}</div>@enderror
-                        <div class="pw-hint" id="pw-hint" style="font-size:.72rem;color:var(--text-light);margin-top:5px;">Password harus 6-8 karakter</div>
+                        <div class="pw-hint" id="pw-hint" style="font-size:.72rem;color:var(--text-light);margin-top:5px;">Kata sandi harus 6-8 karakter</div>
                     </div>
 
                     <div class="field">
@@ -326,6 +337,7 @@
                                 <svg id="eye2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
+                        <div id="confirm-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                     </div>
 
                     <button type="submit" class="btn-primary" id="reg-btn">Daftar Sekarang</button>
@@ -408,21 +420,21 @@
         if (existing) existing.remove();
 
         if (len === 0) {
-            hint.textContent = 'Password harus 6-8 karakter';
+            hint.textContent = 'Kata sandi harus 6-8 karakter';
             hint.style.color = 'var(--text-light)';
         } else if (len < 6) {
-            hint.textContent = 'Password minimal 6 karakter (' + len + '/6)';
+            hint.textContent = 'Kata sandi minimal 6 karakter (' + len + '/6)';
             hint.style.color = '#d32f2f';
         } else if (len >= 6 && len <= 8) {
-            hint.textContent = 'Password valid ✓ (' + len + '/8)';
+            hint.textContent = 'Kata sandi valid ✓ (' + len + '/8)';
             hint.style.color = '#43a047';
         }
 
         // Enforce max 8
         if (len > 8) {
             input.value = input.value.slice(0, 8);
-            showPasswordAlert('Password maksimal 8 karakter!');
-            hint.textContent = 'Password valid ✓ (8/8)';
+            showPasswordAlert('Kata sandi maksimal 8 karakter!');
+            hint.textContent = 'Kata sandi valid ✓ (8/8)';
             hint.style.color = '#43a047';
         }
     }
@@ -472,7 +484,72 @@
         }
     });
 
-    document.querySelector('form').addEventListener('submit', function() {
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const name = document.getElementById('name').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const address = document.getElementById('address').value.trim();
+        const password = document.getElementById('password').value;
+        const confirm = document.getElementById('password_confirmation').value;
+
+        const nameErr = document.getElementById('name-error');
+        const phoneErr = document.getElementById('phone-error');
+        const emailErr = document.getElementById('email-error');
+        const addressErr = document.getElementById('address-error');
+        const passwordErr = document.getElementById('password-error');
+        const confirmErr = document.getElementById('confirm-error');
+
+        // Reset error divs
+        [nameErr, phoneErr, emailErr, addressErr, passwordErr, confirmErr].forEach(el => {
+            el.style.display = 'none';
+            el.textContent = '';
+        });
+
+        let hasError = false;
+
+        if (!name) {
+            nameErr.textContent = 'Nama lengkap wajib diisi.';
+            nameErr.style.display = 'block';
+            hasError = true;
+        }
+
+        if (phone && !/^[0-9]+$/.test(phone)) {
+            phoneErr.textContent = 'Nomor telepon hanya boleh berisi angka.';
+            phoneErr.style.display = 'block';
+            hasError = true;
+        }
+
+        if (!email) {
+            emailErr.textContent = 'Email wajib diisi.';
+            emailErr.style.display = 'block';
+            hasError = true;
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            emailErr.textContent = 'Format email tidak valid.';
+            emailErr.style.display = 'block';
+            hasError = true;
+        }
+
+        if (password.length < 6) {
+            passwordErr.textContent = 'Kata sandi terlalu pendek! Minimal 6 karakter.';
+            passwordErr.style.display = 'block';
+            hasError = true;
+        } else if (password.length > 8) {
+            passwordErr.textContent = 'Kata sandi terlalu panjang! Maksimal 8 karakter.';
+            passwordErr.style.display = 'block';
+            hasError = true;
+        }
+
+        if (password !== confirm) {
+            confirmErr.textContent = 'Konfirmasi kata sandi tidak cocok.';
+            confirmErr.style.display = 'block';
+            hasError = true;
+        }
+
+        if (hasError) {
+            e.preventDefault();
+            return false;
+        }
+
         document.getElementById('reg-btn').disabled = true;
         document.getElementById('reg-btn').textContent = 'Memproses...';
     });

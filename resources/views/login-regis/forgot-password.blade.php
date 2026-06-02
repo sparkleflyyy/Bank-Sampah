@@ -274,10 +274,11 @@
         </div>
     @endif
 
-    @if(isset($reset))
-
-<form method="POST" action="{{ route('password.update') }}">
-    @csrf
+    @if(session('error'))
+        <div class="alert" style="background:#fde8e8;border:1px solid #f5c6c6;color:#b71c1c;padding:14px;border-radius:10px;margin-bottom:20px;font-size:14px;">
+            {{ session('error') }}
+        </div>
+    @endif
 
     @if($errors->any())
         <div class="alert" style="background:#fde8e8;border:1px solid #f5c6c6;color:#b71c1c;padding:14px;border-radius:10px;margin-bottom:20px;font-size:14px;">
@@ -286,6 +287,11 @@
             @endforeach
         </div>
     @endif
+
+    @if(isset($reset))
+
+<form method="POST" action="{{ route('password.update') }}">
+    @csrf
 
     <div class="form-group">
 

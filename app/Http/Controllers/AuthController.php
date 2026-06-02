@@ -48,15 +48,28 @@ class AuthController extends Controller
     {
         return view('login-regis.register');
     }
-
     public function register(Request $request)
     {
         $request->validate([
             'name'     => 'required|string|max:255',
-            'phone'    => 'nullable|string|max:20',
-            'address'  => 'nullable|string|max:255',
+            'phone'    => 'nullable|string|max:20|unique:users,phone',
+            'address'  => 'nullable|string|max:255|unique:users,address',
             'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:8|confirmed',
+            'password' => 'required|min:6|max:8|confirmed',
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.max' => 'Nama lengkap maksimal 255 karakter.',
+            'phone.max' => 'Nomor telepon maksimal 20 karakter.',
+            'phone.unique' => 'Nomor telepon sudah terdaftar.',
+            'address.max' => 'Alamat maksimal 255 karakter.',
+            'address.unique' => 'Alamat sudah terdaftar.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
+            'password.max' => 'Kata sandi maksimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         User::create([
@@ -80,11 +93,14 @@ class AuthController extends Controller
 
         return redirect()->route('login');
     }
-
     public function sendOtp(Request $request)
     {
         $request->validate([
             'email' => 'required|email|exists:users,email',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email'    => 'Format email tidak valid.',
+            'email.exists'   => 'Email belum terdaftar, silakan registrasi.',
         ]);
 
         $otp = rand(100000, 999999);
