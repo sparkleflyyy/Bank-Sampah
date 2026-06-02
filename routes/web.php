@@ -52,6 +52,8 @@ Route::middleware(['auth', 'role:nasabah'])->prefix('user')->name('user.')->grou
     Route::get('/marketplace', [UserDashboardController::class, 'marketplace'])->name('marketplace');
     Route::get('/marketplace/{id}', [UserDashboardController::class, 'marketplaceDetail'])->name('marketplace.detail');
     Route::get('/profil', [UserDashboardController::class, 'profil'])->name('profil');
+    Route::patch('/profil', [UserDashboardController::class, 'updateProfil'])->name('profil.update');
+    Route::put('/profil/password', [UserDashboardController::class, 'updatePassword'])->name('profil.password');
 });
 
 // Admin Cabang Routes
