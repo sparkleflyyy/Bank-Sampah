@@ -8,6 +8,7 @@ use App\Models\ProdukMarketplace;
 use App\Models\Sampah;
 use App\Models\TransaksiSetoran;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,78 @@ use Illuminate\Validation\Rules\Password;
 
 class AdminDashboardController extends Controller
 {
+    /**
+     * Menampilkan dashboard admin cabang dengan data dinamis dari database.
+     */
     public function index()
     {
-        return view('admin.dashboard');
+        $cabangId = Auth::user()->cabang_id;
+        $cabang = Auth::user()->cabang;
+
+        // Metric Cards
+        $totalSetoranKg = (float) TransaksiSetoran::where('cabang_id', $cabangId)
+            ->where('status', 'diverifikasi')
+            ->sum('berat');
+
+        $totalNasabah = User::where('role', 'nasabah')
+            ->where('cabang_id', $cabangId)
+            ->where('status', 'aktif')
+            ->count();
+
+        $totalPendapatanPenjualan = (float) PesananMarketplace::where('cabang_id', $cabangId)
+            ->where('status', 'selesai')
+            ->sum('total_harga');
+
+        $totalSaldoNasabah = (float) User::where('role', 'nasabah')
+            ->where('cabang_id', $cabangId)
+            ->where('status', 'aktif')
+            ->sum('saldo');
+
+        // Chart: Tren Setoran Bulanan 6 bulan terakhir
+        $trenLabels = [];
+        $trenSetoran = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $bulan = Carbon::now()->subMonths($i);
+            $trenLabels[] = $bulan->translatedFormat('M Y');
+            $trenSetoran[] = (float) TransaksiSetoran::where('cabang_id', $cabangId)
+                ->where('status', 'diverifikasi')
+                ->whereYear('tanggal_setoran', $bulan->year)
+                ->whereMonth('tanggal_setoran', $bulan->month)
+                ->sum('berat');
+        }
+
+        // Chart: Komposisi Jenis Sampah
+        $komposisiSampah = TransaksiSetoran::where('transaksi_setoran.cabang_id', $cabangId)
+            ->where('transaksi_setoran.status', 'diverifikasi')
+            ->join('sampah', 'transaksi_setoran.sampah_id', '=', 'sampah.id')
+            ->select('sampah.jenis_sampah', DB::raw('SUM(transaksi_setoran.berat) as total_berat'))
+            ->groupBy('sampah.jenis_sampah')
+            ->orderByDesc('total_berat')
+            ->get();
+
+        $komposisiLabels = $komposisiSampah->pluck('jenis_sampah')->toArray();
+        $komposisiData = $komposisiSampah->pluck('total_berat')->map(fn($v) => (float) $v)->toArray();
+
+        // Transaksi Terbaru (5 terakhir)
+        $transaksiTerbaru = TransaksiSetoran::with(['user', 'sampah'])
+            ->where('cabang_id', $cabangId)
+            ->orderBy('tanggal_setoran', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard', compact(
+            'cabang',
+            'totalSetoranKg',
+            'totalNasabah',
+            'totalPendapatanPenjualan',
+            'totalSaldoNasabah',
+            'trenLabels',
+            'trenSetoran',
+            'komposisiLabels',
+            'komposisiData',
+            'transaksiTerbaru'
+        ));
     }
 
     /**
@@ -662,9 +732,117 @@ class AdminDashboardController extends Controller
             ->with('success', 'Listing "' . $listing->nama_produk . '" berhasil diperbarui.');
     }
 
-    public function laporan()
+    /**
+     * Menampilkan halaman laporan cabang dengan data dinamis, filter periode, dan ekspor.
+     */
+    public function laporan(Request $request)
     {
-        return view('admin.laporan.laporan_cabang');
+        $cabangId = Auth::user()->cabang_id;
+        $cabang = Auth::user()->cabang;
+
+        // Ambil filter periode
+        $periode = $request->input('periode', 'bulan_ini');
+
+        // Hitung rentang tanggal berdasarkan periode
+        $tanggalAkhir = Carbon::now();
+        $tanggalAwal = match ($periode) {
+            '3_bulan' => Carbon::now()->subMonths(3)->startOfMonth(),
+            '6_bulan' => Carbon::now()->subMonths(6)->startOfMonth(),
+            '1_tahun' => Carbon::now()->subYear()->startOfMonth(),
+            default   => Carbon::now()->startOfMonth(), // bulan_ini
+        };
+
+        // ── Rekapitulasi Metrics ──
+        $totalSetoran = TransaksiSetoran::where('cabang_id', $cabangId)
+            ->where('status', 'diverifikasi')
+            ->whereBetween('tanggal_setoran', [$tanggalAwal, $tanggalAkhir])
+            ->count();
+
+        $totalBeratSampah = (float) TransaksiSetoran::where('cabang_id', $cabangId)
+            ->where('status', 'diverifikasi')
+            ->whereBetween('tanggal_setoran', [$tanggalAwal, $tanggalAkhir])
+            ->sum('berat');
+
+        $totalPendapatanPenjualan = (float) PesananMarketplace::where('cabang_id', $cabangId)
+            ->where('status', 'selesai')
+            ->whereBetween('created_at', [$tanggalAwal, $tanggalAkhir])
+            ->sum('total_harga');
+
+        $totalSaldoNasabah = (float) User::where('role', 'nasabah')
+            ->where('cabang_id', $cabangId)
+            ->where('status', 'aktif')
+            ->sum('saldo');
+
+        // ── Chart: Tren Setoran per Bulan ──
+        $trenLabels = [];
+        $trenData = [];
+        $monthsCount = match ($periode) {
+            '3_bulan' => 3,
+            '6_bulan' => 6,
+            '1_tahun' => 12,
+            default   => 1,
+        };
+
+        // Minimal 1 bulan, tampilkan chart dari awal periode
+        $chartMonths = max($monthsCount, 1);
+        for ($i = $chartMonths - 1; $i >= 0; $i--) {
+            $bulan = Carbon::now()->subMonths($i);
+            $trenLabels[] = $bulan->translatedFormat('M Y');
+            $trenData[] = (float) TransaksiSetoran::where('cabang_id', $cabangId)
+                ->where('status', 'diverifikasi')
+                ->whereYear('tanggal_setoran', $bulan->year)
+                ->whereMonth('tanggal_setoran', $bulan->month)
+                ->sum('berat');
+        }
+
+        // ── Chart: Komposisi Jenis Sampah ──
+        $komposisiSampah = TransaksiSetoran::where('transaksi_setoran.cabang_id', $cabangId)
+            ->where('transaksi_setoran.status', 'diverifikasi')
+            ->whereBetween('transaksi_setoran.tanggal_setoran', [$tanggalAwal, $tanggalAkhir])
+            ->join('sampah', 'transaksi_setoran.sampah_id', '=', 'sampah.id')
+            ->select('sampah.jenis_sampah', DB::raw('SUM(transaksi_setoran.berat) as total_berat'))
+            ->groupBy('sampah.jenis_sampah')
+            ->orderByDesc('total_berat')
+            ->get();
+
+        $komposisiLabels = $komposisiSampah->pluck('jenis_sampah')->toArray();
+        $komposisiData = $komposisiSampah->pluck('total_berat')->map(fn($v) => (float) $v)->toArray();
+
+        // ── Tabel Transaksi Setoran (paginated) ──
+        $setoranList = TransaksiSetoran::with(['user', 'sampah'])
+            ->where('cabang_id', $cabangId)
+            ->whereBetween('tanggal_setoran', [$tanggalAwal, $tanggalAkhir])
+            ->orderBy('tanggal_setoran', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        // Grand totals untuk footer tabel
+        $grandTotalBerat = (float) TransaksiSetoran::where('cabang_id', $cabangId)
+            ->whereBetween('tanggal_setoran', [$tanggalAwal, $tanggalAkhir])
+            ->sum('berat');
+
+        $grandTotalNilai = (float) TransaksiSetoran::where('cabang_id', $cabangId)
+            ->whereBetween('tanggal_setoran', [$tanggalAwal, $tanggalAkhir])
+            ->sum('total_nilai');
+
+        return view('admin.laporan.laporan_cabang', compact(
+            'cabang',
+            'periode',
+            'tanggalAwal',
+            'tanggalAkhir',
+            'totalSetoran',
+            'totalBeratSampah',
+            'totalPendapatanPenjualan',
+            'totalSaldoNasabah',
+            'trenLabels',
+            'trenData',
+            'komposisiLabels',
+            'komposisiData',
+            'setoranList',
+            'grandTotalBerat',
+            'grandTotalNilai'
+        ));
     }
 
     public function profil()
