@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cabang;
 use App\Models\PesananMarketplace;
 use App\Models\TransaksiSetoran;
+use App\Models\ProdukMarketplace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -79,7 +80,7 @@ class DashboardController extends Controller
     public function setoran(Request $request)
     {
         $userId = Auth::id();
-        $query = TransaksiSetoran::with('sampah')->where('user_id', $userId);
+        $query = TransaksiSetoran::with(['sampah', 'cabang'])->where('user_id', $userId);
 
         // Filter Cari (ID Transaksi atau nama material)
         if ($request->filled('search')) {
@@ -133,17 +134,115 @@ class DashboardController extends Controller
 
     public function pembelian()
     {
-        return view('user.pembelian.pembelian');
+        $userId = Auth::id();
+        $pesananList = PesananMarketplace::with(['produkMarketplace', 'cabang'])
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->paginate(5);
+
+        return view('user.pembelian.pembelian', compact('pesananList'));
     }
 
-    public function marketplace()
+    public function marketplace(Request $request)
     {
-        return view('user.marketplace.marketplace');
+        $query = ProdukMarketplace::with('cabang')
+            ->where('status', 'tersedia')
+            ->where('stok_tersedia', '>', 0);
+
+        // Search filter
+        if ($request->filled('search')) {
+            $query->where('nama_produk', 'like', '%' . $request->search . '%');
+        }
+
+        // Kategori / Jenis Sampah filter
+        if ($request->filled('jenis_sampah') && $request->jenis_sampah !== 'semua') {
+            $query->where('jenis_sampah', $request->jenis_sampah);
+        }
+
+        // Cabang filter
+        if ($request->filled('cabang_id')) {
+            $query->where('cabang_id', $request->cabang_id);
+        }
+
+        // Harga Min
+        if ($request->filled('harga_min')) {
+            $hargaMin = (float) str_replace(['Rp', '.', ' ', ','], '', $request->harga_min);
+            if ($hargaMin > 0) {
+                $query->where('harga', '>=', $hargaMin);
+            }
+        }
+
+        // Harga Max
+        if ($request->filled('harga_max')) {
+            $hargaMax = (float) str_replace(['Rp', '.', ' ', ','], '', $request->harga_max);
+            if ($hargaMax > 0) {
+                $query->where('harga', '<=', $hargaMax);
+            }
+        }
+
+        // Sorting
+        $sort = $request->input('sort', 'terbaru');
+        if ($sort == 'harga_asc') {
+            $query->orderBy('harga', 'asc');
+        } elseif ($sort == 'harga_desc') {
+            $query->orderBy('harga', 'desc');
+        } elseif ($sort == 'stok_desc') {
+            $query->orderBy('stok_tersedia', 'desc');
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        $products = $query->get();
+        $cabangList = Cabang::where('status', 'aktif')->get();
+
+        return view('user.marketplace.marketplace', compact('products', 'cabangList'));
     }
 
     public function marketplaceDetail($id)
     {
-        return view('user.marketplace.detail');
+        $product = ProdukMarketplace::with('cabang')->findOrFail($id);
+        return view('user.marketplace.detail', compact('product'));
+    }
+
+    public function checkout(Request $request)
+    {
+        $request->validate([
+            'produk_id' => 'required|exists:produk_marketplace,id',
+            'jumlah_kg' => 'required|numeric|min:0.1',
+            'bukti_pembayaran' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        $product = ProdukMarketplace::findOrFail($request->produk_id);
+
+        if ($request->jumlah_kg > $product->stok_tersedia) {
+            return back()->withErrors(['jumlah_kg' => 'Jumlah pembelian melebihi stok yang tersedia.'])->withInput();
+        }
+
+        $totalHarga = $request->jumlah_kg * $product->harga;
+
+        // Handle File Upload
+        if ($request->hasFile('bukti_pembayaran')) {
+            $file = $request->file('bukti_pembayaran');
+            $filename = 'bukti_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $file->storeAs('bukti_pembayaran', $filename, 'public');
+        } else {
+            return back()->withErrors(['bukti_pembayaran' => 'Bukti pembayaran wajib diunggah.'])->withInput();
+        }
+
+        // Create Order
+        PesananMarketplace::create([
+            'cabang_id' => $product->cabang_id,
+            'user_id' => Auth::id(),
+            'produk_marketplace_id' => $product->id,
+            'jumlah_kg' => $request->jumlah_kg,
+            'total_harga' => $totalHarga,
+            'bukti_pembayaran' => $filename,
+            'catatan' => $request->catatan,
+            'status' => 'menunggu_pembayaran',
+        ]);
+
+        return redirect()->route('user.pembelian')->with('success', 'Pesanan berhasil dibuat! Silakan tunggu verifikasi dari Admin Cabang.');
     }
 
     public function profil()

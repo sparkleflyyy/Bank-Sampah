@@ -95,7 +95,7 @@
                                                 default => 'bg-gray-100 text-gray-600',
                                             };
                                             $statusLabel = match($pesanan->status) {
-                                                'menunggu_pembayaran' => 'Menunggu',
+                                                'menunggu_pembayaran' => 'Diproses',
                                                 'dibayar' => 'Dibayar',
                                                 'dikonfirmasi' => 'Dikonfirmasi',
                                                 'selesai' => 'Selesai',
@@ -142,7 +142,7 @@
                                     default => 'bg-gray-100 text-gray-600',
                                 };
                                 $detailStatusLabel = match($pesanan->status) {
-                                    'menunggu_pembayaran' => 'Menunggu',
+                                    'menunggu_pembayaran' => 'Diproses',
                                     'dibayar' => 'Dibayar',
                                     'dikonfirmasi' => 'Dikonfirmasi',
                                     'selesai' => 'Selesai',
@@ -208,10 +208,19 @@
 
                         {{-- Bukti Pembayaran --}}
                         @if($pesanan->bukti_pembayaran)
+                            @php
+                                $buktiUrl = str_starts_with($pesanan->bukti_pembayaran, 'bukti_pembayaran/') 
+                                    ? asset('storage/' . $pesanan->bukti_pembayaran)
+                                    : (file_exists(public_path('storage/bukti_pembayaran/' . $pesanan->bukti_pembayaran)) 
+                                        ? asset('storage/bukti_pembayaran/' . $pesanan->bukti_pembayaran)
+                                        : asset('storage/' . $pesanan->bukti_pembayaran));
+                            @endphp
                             <div>
                                 <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Bukti Pembayaran</p>
-                                <div class="border border-app-border rounded-lg overflow-hidden">
-                                    <img src="{{ asset('storage/' . $pesanan->bukti_pembayaran) }}" alt="Bukti Pembayaran" class="w-full max-h-48 object-contain bg-neutral"/>
+                                <div class="border border-app-border rounded-lg overflow-hidden group/image relative">
+                                    <a href="{{ $buktiUrl }}" target="_blank" title="Klik untuk memperbesar gambar">
+                                        <img src="{{ $buktiUrl }}" alt="Bukti Pembayaran" class="w-full max-h-48 object-contain bg-neutral hover:opacity-95 transition cursor-pointer"/>
+                                    </a>
                                 </div>
                             </div>
                         @endif
