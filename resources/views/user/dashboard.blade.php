@@ -61,17 +61,15 @@
         <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Set view center to the first branch or default Bandung
-            const centerLat = {{ $cabangList->first() ? $cabangList->first()->latitude : -6.9175 }};
-            const centerLng = {{ $cabangList->first() ? $cabangList->first()->longitude : 107.6191 }};
+            const centerLat = {{ $cabangList->first() ? $cabangList->first()['lat'] : -6.9175 }};
+            const centerLng = {{ $cabangList->first() ? $cabangList->first()['lng'] : 107.6191 }};
             const map = L.map('map-cabang').setView([centerLat, centerLng], 12);
 
-            // Tile layer (OpenStreetMap)
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
                 maxZoom: 19
             }).addTo(map);
 
-            // Custom green marker icon
             const greenIcon = L.divIcon({
                 className: '',
                 html: '<div style="background:#3B6D11;width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;"><div style="transform:rotate(45deg);color:#fff;font-weight:700;font-size:14px;">♻</div></div>',
@@ -81,15 +79,7 @@
             });
 
             // Dynamic branch data from database
-            const branches = (@json($cabangList)).map(function(c) {
-                return {
-                    name: c.nama_cabang,
-                    lat: parseFloat(c.latitude),
-                    lng: parseFloat(c.longitude),
-                    address: c.alamat,
-                    hours: '08:00 - 16:00 WIB'
-                };
-            });
+            const branches = @json($cabangList);
 
             let userLat = null, userLng = null;
 
@@ -111,13 +101,9 @@
                 }
                 return '<div style="font-family:Inter,sans-serif;min-width:220px;">' +
                     '<div style="font-weight:700;font-size:14px;color:#1A2E0F;margin-bottom:8px;">' + b.name + '</div>' +
-                    '<div style="display:flex;align-items:start;gap:6px;margin-bottom:6px;">' +
+                    '<div style="display:flex;align-items:start;gap:6px;margin-bottom:8px;">' +
                         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A7052" stroke-width="2" style="flex-shrink:0;margin-top:2px;"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>' +
                         '<span style="color:#5A7052;font-size:12px;">' + b.address + '</span>' +
-                    '</div>' +
-                    '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">' +
-                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A7052" stroke-width="2" style="flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
-                        '<span style="color:#5A7052;font-size:12px;">' + b.hours + '</span>' +
                     '</div>' +
                     '<div style="background:#EAF3DE;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:6px;">' +
                         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2" style="flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>' +
@@ -126,20 +112,17 @@
                 '</div>';
             }
 
-            // Add markers
             const markers = branches.map(b => {
                 return L.marker([b.lat, b.lng], { icon: greenIcon })
                     .addTo(map)
                     .bindPopup(buildPopup(b));
             });
 
-            // Get user location
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(function(pos) {
                     userLat = pos.coords.latitude;
                     userLng = pos.coords.longitude;
 
-                    // User marker
                     const userIcon = L.divIcon({
                         className: '',
                         html: '<div style="background:#3b82f6;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px rgba(59,130,246,0.3);"></div>',
@@ -149,7 +132,6 @@
                     L.marker([userLat, userLng], { icon: userIcon }).addTo(map)
                         .bindPopup('<div style="font-family:Inter,sans-serif;font-weight:600;font-size:13px;color:#1A2E0F;">📍 Lokasi Anda</div>');
 
-                    // Update all popups with distance
                     markers.forEach((marker, i) => {
                         marker.setPopupContent(buildPopup(branches[i]));
                     });
@@ -177,24 +159,31 @@
                     </thead>
                     <tbody class="divide-y divide-app-border">
                         @forelse($setoranTerbaru as $setoran)
+                            @php
+                                $statusCfg = [
+                                    'pending'      => ['bg' => 'bg-yellow-100', 'text' => 'text-yellow-700', 'label' => 'Proses'],
+                                    'diverifikasi' => ['bg' => 'bg-green-100',  'text' => 'text-green-700',  'label' => 'Selesai'],
+                                    'ditolak'      => ['bg' => 'bg-red-100',    'text' => 'text-red-700',    'label' => 'Ditolak'],
+                                ];
+                                $sCfg = $statusCfg[$setoran->status] ?? ['bg' => 'bg-gray-100', 'text' => 'text-gray-700', 'label' => ucfirst($setoran->status)];
+                            @endphp
                             <tr class="hover:bg-neutral transition">
-                                <td class="px-5 py-3.5 text-text-sub">{{ \Carbon\Carbon::parse($setoran->tanggal_setoran)->translatedFormat('d M Y') }}</td>
-                                <td class="px-5 py-3.5 font-medium text-text-main">{{ $setoran->sampah ? $setoran->sampah->nama_sampah : 'Jenis Sampah' }}</td>
-                                <td class="px-5 py-3.5 text-text-sub">{{ number_format($setoran->berat, 1, ',', '.') }} kg</td>
+                                <td class="px-5 py-3.5 text-text-sub">
+                                    {{ $setoran->tanggal_setoran instanceof \Carbon\Carbon ? $setoran->tanggal_setoran->translatedFormat('d M Y') : \Carbon\Carbon::parse($setoran->tanggal_setoran)->translatedFormat('d M Y') }}
+                                </td>
+                                <td class="px-5 py-3.5 font-medium text-text-main">{{ $setoran->sampah->nama_sampah ?? '-' }}</td>
+                                <td class="px-5 py-3.5 text-text-sub">{{ number_format($setoran->berat, 1) }} kg</td>
                                 <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp {{ number_format($setoran->total_nilai, 0, ',', '.') }}</td>
                                 <td class="px-5 py-3.5 text-right">
-                                    @if($setoran->status == 'diverifikasi')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-green-100 text-green-700">Selesai</span>
-                                    @elseif($setoran->status == 'pending')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-yellow-100 text-yellow-700">Proses</span>
-                                    @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-red-100 text-red-700">Ditolak</span>
-                                    @endif
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase {{ $sCfg['bg'] }} {{ $sCfg['text'] }}">{{ $sCfg['label'] }}</span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-5 py-6 text-center text-text-muted text-sm">Belum ada transaksi setoran.</td>
+                                <td colspan="5" class="px-5 py-8 text-center text-text-muted">
+                                    <p class="font-semibold">Belum ada data setoran</p>
+                                    <p class="text-xs mt-1">Setoran Anda akan muncul di sini setelah dicatat oleh admin cabang.</p>
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -223,8 +212,8 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase">Total Pembelian</p>
-                        <p class="text-2xl font-bold text-text-main">{{ $totalPembelian }}</p>
-                        <p class="text-xs text-text-muted">Seluruh Transaksi</p>
+                        <p class="text-2xl font-bold text-text-main">{{ $jumlahPesanan }}</p>
+                        <p class="text-xs text-text-muted">Pesanan Marketplace</p>
                     </div>
                 </div>
             </div>
@@ -240,7 +229,7 @@
                     <div>
                         <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase">Berat Dibeli</p>
                         <div class="flex items-baseline gap-1">
-                            <span class="text-2xl font-bold text-text-main">{{ number_format($totalBeratPembelian, 1, ',', '.') }}</span>
+                            <span class="text-2xl font-bold text-text-main">{{ number_format($totalBeratBeli, 1, ',', '.') }}</span>
                             <span class="text-sm font-medium text-text-sub">kg</span>
                         </div>
                         <p class="text-xs text-text-muted">Material Daur Ulang</p>
@@ -259,7 +248,7 @@
                     <div>
                         <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase">Pengeluaran</p>
                         <p class="text-2xl font-bold text-text-main">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</p>
-                        <p class="text-xs text-text-muted">Total Belanja Terbayar</p>
+                        <p class="text-xs text-text-muted">Total Belanja Material</p>
                     </div>
                 </div>
             </div>
@@ -282,28 +271,31 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-app-border">
-                        @forelse($pembelianTerbaru as $pembelian)
+                        @forelse($pesananTerbaru as $pesanan)
+                            @php
+                                $pStatusCfg = [
+                                    'menunggu_pembayaran' => ['bg' => 'bg-yellow-100', 'text' => 'text-yellow-700', 'label' => 'Menunggu'],
+                                    'dibayar'             => ['bg' => 'bg-blue-100',   'text' => 'text-blue-700',   'label' => 'Dibayar'],
+                                    'dikonfirmasi'        => ['bg' => 'bg-indigo-100', 'text' => 'text-indigo-700', 'label' => 'Dikonfirmasi'],
+                                    'selesai'             => ['bg' => 'bg-green-100',  'text' => 'text-green-700',  'label' => 'Selesai'],
+                                    'ditolak'             => ['bg' => 'bg-red-100',    'text' => 'text-red-700',    'label' => 'Ditolak'],
+                                ];
+                                $pCfg = $pStatusCfg[$pesanan->status] ?? ['bg' => 'bg-gray-100', 'text' => 'text-gray-700', 'label' => ucfirst($pesanan->status)];
+                            @endphp
                             <tr class="hover:bg-neutral transition">
-                                <td class="px-5 py-3.5 text-text-sub font-mono text-xs">#PM-{{ $pembelian->id }}</td>
-                                <td class="px-5 py-3.5 font-medium text-text-main">{{ $pembelian->produkMarketplace ? $pembelian->produkMarketplace->nama_produk : 'Produk' }}</td>
-                                <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp {{ number_format($pembelian->total_harga, 0, ',', '.') }}</td>
+                                <td class="px-5 py-3.5 text-text-sub font-mono text-xs">#BS-{{ str_pad($pesanan->id, 4, '0', STR_PAD_LEFT) }}</td>
+                                <td class="px-5 py-3.5 font-medium text-text-main">{{ $pesanan->produkMarketplace->nama_produk ?? '-' }}</td>
+                                <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp {{ number_format($pesanan->total_harga, 0, ',', '.') }}</td>
                                 <td class="px-5 py-3.5 text-right">
-                                    @if($pembelian->status == 'selesai')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-green-100 text-green-700">Selesai</span>
-                                    @elseif($pembelian->status == 'dikonfirmasi')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-blue-100 text-blue-700">Dikonfirmasi</span>
-                                    @elseif($pembelian->status == 'dibayar')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-purple-100 text-purple-700">Dibayar</span>
-                                    @elseif($pembelian->status == 'menunggu_pembayaran')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-yellow-100 text-yellow-700">Menunggu</span>
-                                    @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-red-100 text-red-700">Ditolak</span>
-                                    @endif
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase {{ $pCfg['bg'] }} {{ $pCfg['text'] }}">{{ $pCfg['label'] }}</span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-5 py-6 text-center text-text-muted text-sm">Belum ada transaksi pembelian.</td>
+                                <td colspan="4" class="px-5 py-8 text-center text-text-muted">
+                                    <p class="font-semibold">Belum ada pesanan</p>
+                                    <p class="text-xs mt-1">Pesanan marketplace Anda akan muncul di sini.</p>
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
