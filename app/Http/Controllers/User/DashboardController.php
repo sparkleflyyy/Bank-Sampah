@@ -9,12 +9,100 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        return view('user.dashboard');
+        $user = auth()->user();
+
+        // 1. Aktivitas Setoran
+        $totalBeratSetoran = $user->transaksiSetoran()
+            ->where('status', 'diverifikasi')
+            ->sum('berat');
+        
+        $saldo = $user->saldo;
+
+        $jumlahSetoran = $user->transaksiSetoran()->count();
+
+        $setoranTerbaru = $user->transaksiSetoran()
+            ->with('sampah')
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
+        // 2. Aktivitas Pembelian
+        $totalPembelian = $user->pesananMarketplace()->count();
+
+        $totalBeratPembelian = $user->pesananMarketplace()
+            ->whereIn('status', ['dibayar', 'dikonfirmasi', 'selesai'])
+            ->sum('jumlah_kg');
+
+        $totalPengeluaran = $user->pesananMarketplace()
+            ->whereIn('status', ['dibayar', 'dikonfirmasi', 'selesai'])
+            ->sum('total_harga');
+
+        $pembelianTerbaru = $user->pesananMarketplace()
+            ->with('produkMarketplace')
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
+        // 3. Peta Cabang
+        $cabangList = \App\Models\Cabang::where('status', 'aktif')->get();
+
+        return view('user.dashboard', compact(
+            'totalBeratSetoran',
+            'saldo',
+            'jumlahSetoran',
+            'setoranTerbaru',
+            'totalPembelian',
+            'totalBeratPembelian',
+            'totalPengeluaran',
+            'pembelianTerbaru',
+            'cabangList'
+        ));
     }
 
-    public function setoran()
+    public function setoran(Request $request)
     {
-        return view('user.setoran.setoran');
+        $user = auth()->user();
+        $query = $user->transaksiSetoran()->with('sampah');
+
+        // Filter Jenis Sampah
+        if ($request->filled('jenis_sampah') && $request->jenis_sampah !== 'Semua Jenis') {
+            $query->whereHas('sampah', function ($q) use ($request) {
+                $q->where('jenis_sampah', $request->jenis_sampah);
+            });
+        }
+
+        // Filter Cari (ID Transaksi atau nama sampah)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('id', $search)
+                  ->orWhereHas('sampah', function($sq) use ($search) {
+                      $sq->where('nama_sampah', 'like', '%' . $search . '%');
+                  });
+            });
+        }
+
+        // Filter Periode (Bulan & Tahun)
+        if ($request->filled('periode') && $request->periode !== 'Semua Periode') {
+            $parts = explode('-', $request->periode);
+            if (count($parts) === 2) {
+                $query->whereYear('tanggal_setoran', $parts[0])
+                      ->whereMonth('tanggal_setoran', $parts[1]);
+            }
+        }
+
+        $setoranList = $query->orderBy('tanggal_setoran', 'desc')
+                             ->paginate(10)
+                             ->withQueryString();
+
+        // Generate list periode 12 bulan terakhir untuk filter dropdown
+        $periodes = [];
+        for ($i = 0; $i < 12; $i++) {
+            $date = \Carbon\Carbon::now()->subMonths($i);
+            $periodes[$date->format('Y-m')] = $date->translatedFormat('F Y');
+        }
+
+        return view('user.setoran.setoran', compact('setoranList', 'periodes'));
     }
 
     public function pembelian()

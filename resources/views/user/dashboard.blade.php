@@ -15,7 +15,7 @@
             <div class="bg-white rounded-xl border border-app-border p-5">
                 <p class="text-xs font-semibold text-text-muted tracking-wider uppercase mb-3">Total Sampah Terkumpul</p>
                 <div class="flex items-baseline gap-1">
-                    <span class="text-3xl font-bold text-text-main">1,248</span>
+                    <span class="text-3xl font-bold text-text-main">{{ number_format($totalBeratSetoran, 1, ',', '.') }}</span>
                     <span class="text-lg font-medium text-text-sub">kg</span>
                 </div>
             </div>
@@ -26,7 +26,7 @@
                     <p class="text-xs font-semibold text-white text-opacity-70 tracking-wider uppercase">Nilai Setoran</p>
                 </div>
                 <p class="text-xs text-white text-opacity-60 mb-2">Saldo Tersedia</p>
-                <span class="text-2xl font-bold">Rp 4.560.000</span>
+                <span class="text-2xl font-bold">Rp {{ number_format($saldo, 0, ',', '.') }}</span>
             </div>
 
             <!-- Card 3: Jumlah Setoran -->
@@ -39,7 +39,7 @@
                         </svg>
                     </div>
                     <div>
-                        <span class="text-3xl font-bold text-text-main">24</span>
+                        <span class="text-3xl font-bold text-text-main">{{ $jumlahSetoran }}</span>
                         <p class="text-xs font-semibold text-text-muted tracking-wider uppercase">Jumlah Setoran</p>
                     </div>
                 </div>
@@ -47,22 +47,23 @@
         </div>
 
         {{-- ===== PETA LOKASI CABANG ===== --}}
-        <!-- TODO: Replace branch data with database query -->
         <div class="bg-white rounded-xl border border-app-border mb-6 overflow-hidden">
             <div class="flex items-center justify-between px-5 py-4 border-b border-app-border">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
                     <h3 class="text-sm font-bold text-text-main">Lokasi Cabang Bank Sampah</h3>
                 </div>
-                <span class="px-2.5 py-1 bg-tertiary text-primary text-[11px] font-bold rounded-full">5 Cabang</span>
+                <span class="px-2.5 py-1 bg-tertiary text-primary text-[11px] font-bold rounded-full">{{ $cabangList->count() }} Cabang</span>
             </div>
             <div id="map-cabang" style="height: 380px; z-index: 0;"></div>
         </div>
 
         <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Initialize map centered on Bandung
-            const map = L.map('map-cabang').setView([-6.9175, 107.6191], 13);
+            // Set view center to the first branch or default Bandung
+            const centerLat = {{ $cabangList->first() ? $cabangList->first()->latitude : -6.9175 }};
+            const centerLng = {{ $cabangList->first() ? $cabangList->first()->longitude : 107.6191 }};
+            const map = L.map('map-cabang').setView([centerLat, centerLng], 12);
 
             // Tile layer (OpenStreetMap)
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -79,14 +80,16 @@
                 popupAnchor: [0, -34]
             });
 
-            // Dummy branch data (Bandung)
-            const branches = [
-                { name: 'Bank Sampah Cabang Bandung Utara', lat: -6.8685, lng: 107.6100, address: 'Jl. Setiabudi No. 45, Cidadap', hours: '08:00 - 16:00 WIB' },
-                { name: 'Bank Sampah Cabang Dago', lat: -6.8850, lng: 107.6165, address: 'Jl. Ir. H. Juanda No. 120, Dago', hours: '08:00 - 15:00 WIB' },
-                { name: 'Bank Sampah Cabang Cihampelas', lat: -6.8935, lng: 107.6035, address: 'Jl. Cihampelas No. 78, Coblong', hours: '09:00 - 16:00 WIB' },
-                { name: 'Bank Sampah Cabang Buah Batu', lat: -6.9405, lng: 107.6370, address: 'Jl. Buah Batu No. 200, Lengkong', hours: '08:00 - 15:30 WIB' },
-                { name: 'Bank Sampah Cabang Kopo', lat: -6.9505, lng: 107.5880, address: 'Jl. Kopo No. 330, Bojongloa', hours: '08:30 - 16:00 WIB' }
-            ];
+            // Dynamic branch data from database
+            const branches = (@json($cabangList)).map(function(c) {
+                return {
+                    name: c.nama_cabang,
+                    lat: parseFloat(c.latitude),
+                    lng: parseFloat(c.longitude),
+                    address: c.alamat,
+                    hours: '08:00 - 16:00 WIB'
+                };
+            });
 
             let userLat = null, userLng = null;
 
@@ -159,7 +162,7 @@
         <div class="bg-white rounded-xl border border-app-border">
             <div class="flex items-center justify-between px-5 py-4 border-b border-app-border">
                 <h3 class="text-sm font-bold text-text-main">Setoran Terbaru</h3>
-                <a href="#" class="text-xs font-semibold text-primary hover:text-primary-dark transition">Lihat Semua</a>
+                <a href="{{ route('user.setoran') }}" class="text-xs font-semibold text-primary hover:text-primary-dark transition">Lihat Semua</a>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -173,24 +176,27 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-app-border">
-                        <tr class="hover:bg-neutral transition">
-                            <td class="px-5 py-3.5 text-text-sub">12 Okt 2023</td>
-                            <td class="px-5 py-3.5 font-medium text-text-main">Plastik PET & HDPE</td>
-                            <td class="px-5 py-3.5 text-text-sub">12.5 kg</td>
-                            <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp 45.000</td>
-                            <td class="px-5 py-3.5 text-right">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-green-100 text-green-700">Selesai</span>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-neutral transition">
-                            <td class="px-5 py-3.5 text-text-sub">10 Okt 2023</td>
-                            <td class="px-5 py-3.5 font-medium text-text-main">Kertas Karton</td>
-                            <td class="px-5 py-3.5 text-text-sub">8.0 kg</td>
-                            <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp 12.000</td>
-                            <td class="px-5 py-3.5 text-right">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-yellow-100 text-yellow-700">Proses</span>
-                            </td>
-                        </tr>
+                        @forelse($setoranTerbaru as $setoran)
+                            <tr class="hover:bg-neutral transition">
+                                <td class="px-5 py-3.5 text-text-sub">{{ \Carbon\Carbon::parse($setoran->tanggal_setoran)->translatedFormat('d M Y') }}</td>
+                                <td class="px-5 py-3.5 font-medium text-text-main">{{ $setoran->sampah ? $setoran->sampah->nama_sampah : 'Jenis Sampah' }}</td>
+                                <td class="px-5 py-3.5 text-text-sub">{{ number_format($setoran->berat, 1, ',', '.') }} kg</td>
+                                <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp {{ number_format($setoran->total_nilai, 0, ',', '.') }}</td>
+                                <td class="px-5 py-3.5 text-right">
+                                    @if($setoran->status == 'diverifikasi')
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-green-100 text-green-700">Selesai</span>
+                                    @elseif($setoran->status == 'pending')
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-yellow-100 text-yellow-700">Proses</span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-red-100 text-red-700">Ditolak</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-5 py-6 text-center text-text-muted text-sm">Belum ada transaksi setoran.</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -217,8 +223,8 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase">Total Pembelian</p>
-                        <p class="text-2xl font-bold text-text-main">15</p>
-                        <p class="text-xs text-text-muted">Transaksi Bulan Ini</p>
+                        <p class="text-2xl font-bold text-text-main">{{ $totalPembelian }}</p>
+                        <p class="text-xs text-text-muted">Seluruh Transaksi</p>
                     </div>
                 </div>
             </div>
@@ -234,7 +240,7 @@
                     <div>
                         <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase">Berat Dibeli</p>
                         <div class="flex items-baseline gap-1">
-                            <span class="text-2xl font-bold text-text-main">420</span>
+                            <span class="text-2xl font-bold text-text-main">{{ number_format($totalBeratPembelian, 1, ',', '.') }}</span>
                             <span class="text-sm font-medium text-text-sub">kg</span>
                         </div>
                         <p class="text-xs text-text-muted">Material Daur Ulang</p>
@@ -252,8 +258,8 @@
                     </div>
                     <div>
                         <p class="text-[11px] font-semibold text-text-muted tracking-wider uppercase">Pengeluaran</p>
-                        <p class="text-2xl font-bold text-text-main">Rp 2.1M</p>
-                        <p class="text-xs text-text-muted">Total Belanja Material</p>
+                        <p class="text-2xl font-bold text-text-main">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</p>
+                        <p class="text-xs text-text-muted">Total Belanja Terbayar</p>
                     </div>
                 </div>
             </div>
@@ -263,7 +269,7 @@
         <div class="bg-white rounded-xl border border-app-border">
             <div class="flex items-center justify-between px-5 py-4 border-b border-app-border">
                 <h3 class="text-sm font-bold text-text-main">Pembelian Terbaru</h3>
-                <a href="#" class="text-xs font-semibold text-primary hover:text-primary-dark transition">Kelola Pesanan</a>
+                <a href="{{ route('user.pembelian') }}" class="text-xs font-semibold text-primary hover:text-primary-dark transition">Kelola Pesanan</a>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -276,22 +282,30 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-app-border">
-                        <tr class="hover:bg-neutral transition">
-                            <td class="px-5 py-3.5 text-text-sub font-mono text-xs">#BS-9921</td>
-                            <td class="px-5 py-3.5 font-medium text-text-main">Butiran Plastik R-PET Premium</td>
-                            <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp 850.000</td>
-                            <td class="px-5 py-3.5 text-right">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-green-100 text-green-700">Terkirim</span>
-                            </td>
-                        </tr>
-                        <tr class="hover:bg-neutral transition">
-                            <td class="px-5 py-3.5 text-text-sub font-mono text-xs">#BS-9918</td>
-                            <td class="px-5 py-3.5 font-medium text-text-main">Kompos Organik Super 20kg</td>
-                            <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp 120.000</td>
-                            <td class="px-5 py-3.5 text-right">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-yellow-100 text-yellow-700">Kurir</span>
-                            </td>
-                        </tr>
+                        @forelse($pembelianTerbaru as $pembelian)
+                            <tr class="hover:bg-neutral transition">
+                                <td class="px-5 py-3.5 text-text-sub font-mono text-xs">#PM-{{ $pembelian->id }}</td>
+                                <td class="px-5 py-3.5 font-medium text-text-main">{{ $pembelian->produkMarketplace ? $pembelian->produkMarketplace->nama_produk : 'Produk' }}</td>
+                                <td class="px-5 py-3.5 text-right font-semibold text-text-main">Rp {{ number_format($pembelian->total_harga, 0, ',', '.') }}</td>
+                                <td class="px-5 py-3.5 text-right">
+                                    @if($pembelian->status == 'selesai')
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-green-100 text-green-700">Selesai</span>
+                                    @elseif($pembelian->status == 'dikonfirmasi')
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-blue-100 text-blue-700">Dikonfirmasi</span>
+                                    @elseif($pembelian->status == 'dibayar')
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-purple-100 text-purple-700">Dibayar</span>
+                                    @elseif($pembelian->status == 'menunggu_pembayaran')
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-yellow-100 text-yellow-700">Menunggu</span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-red-100 text-red-700">Ditolak</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-5 py-6 text-center text-text-muted text-sm">Belum ada transaksi pembelian.</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
