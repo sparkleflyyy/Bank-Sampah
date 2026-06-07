@@ -64,7 +64,7 @@ class SampahSeeder extends Seeder
                     [
                         'jenis_sampah' => $sampah['jenis_sampah'],
                         'harga_per_kg' => $sampah['harga_per_kg'],
-                        'stok'         => 0,
+                        'stok'         => rand(50, 200),
                     ]
                 );
             }

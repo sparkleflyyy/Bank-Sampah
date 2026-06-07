@@ -1,7 +1,25 @@
 <x-user-layout>
     <x-slot name="header">Profil Akun</x-slot>
 
-    <!-- TODO: Replace all static data with controller/model data -->
+    {{-- ===== FLASH MESSAGES ===== --}}
+    @if(session('success'))
+    <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
+         class="mb-4 px-4 py-3 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm font-medium flex items-center gap-2">
+        <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        {{ session('success') }}
+    </div>
+    @endif
+
+    @if($errors->any())
+    <div class="mb-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+        <p class="font-semibold mb-1">Terjadi kesalahan:</p>
+        <ul class="list-disc list-inside space-y-0.5">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+    @endif
 
     {{-- Page Header --}}
     <div class="mb-6">
@@ -23,7 +41,6 @@
         <div class="lg:col-span-1">
             <div class="bg-white rounded-xl border border-app-border p-6 text-center">
                 @php
-                    $user = Auth::user();
                     $initials = collect(explode(' ', $user->name))->map(fn($w) => strtoupper(mb_substr($w,0,1)))->take(2)->join('');
                 @endphp
                 <div class="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4">{{ $initials }}</div>
@@ -35,18 +52,14 @@
 
                 <div class="grid grid-cols-2 gap-3 mb-5">
                     <div class="border border-app-border rounded-lg p-3">
-                        <p class="text-lg font-bold text-primary">{{ $user->transaksiSetoran()->count() }}</p>
+                        <p class="text-lg font-bold text-primary">{{ $totalSetoran }}</p>
                         <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Total Setoran</p>
                     </div>
                     <div class="border border-app-border rounded-lg p-3">
-                        <p class="text-lg font-bold text-primary">{{ $user->pesananMarketplace()->count() }}</p>
+                        <p class="text-lg font-bold text-primary">{{ $totalPembelian }}</p>
                         <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Total Pembelian</p>
                     </div>
                 </div>
-
-                <button class="w-full py-2.5 border border-primary text-primary font-semibold text-sm rounded-btn hover:bg-tertiary transition duration-200">
-                    Ganti Foto Profil
-                </button>
             </div>
         </div>
 
@@ -62,10 +75,8 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Nama Lengkap</label>
-                            <input type="text" name="name" value="{{ old('name', Auth::user()->name) }}" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
-                            @error('name')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                            @enderror
+                            <input type="text" name="name" value="{{ old('name', $user->name) }}" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
+                            @error('name') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Email</label>
@@ -73,27 +84,23 @@
                                 <div class="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
                                     <svg class="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                 </div>
-                                <input type="email" value="{{ Auth::user()->email }}" readonly class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-app-border rounded-btn text-sm text-text-muted cursor-not-allowed"/>
+                                <input type="email" value="{{ $user->email }}" readonly class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-app-border rounded-btn text-sm text-text-muted cursor-not-allowed"/>
                             </div>
                             <p class="text-[11px] text-text-muted mt-1.5">Email tidak dapat diubah</p>
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Nomor HP</label>
-                            <input type="tel" name="phone" value="{{ old('phone', Auth::user()->phone) }}" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
-                            @error('phone')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                            @enderror
+                            <input type="tel" name="phone" value="{{ old('phone', $user->phone) }}" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
+                            @error('phone') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Alamat</label>
-                            <textarea name="address" rows="3" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition resize-none">{{ old('address', Auth::user()->address) }}</textarea>
-                            @error('address')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                            @enderror
+                            <textarea name="address" rows="3" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition resize-none">{{ old('address', $user->address) }}</textarea>
+                            @error('address') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Tipe Akun</label>
-                            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Individu</span>
+                            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-green-100 text-green-700">{{ ucfirst($user->role) }}</span>
                         </div>
                     </div>
                     <div class="flex justify-end gap-3 mt-6 pt-5 border-t border-app-border">
@@ -120,9 +127,7 @@
                                 </button>
                             </div>
                             <p id="old-password-error" class="text-xs text-red-500 mt-1" style="display:none;"></p>
-                            @error('current_password')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                            @enderror
+                            @error('current_password') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Kata Sandi Baru</label>
@@ -133,11 +138,9 @@
                                     <svg x-show="showNew" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
                                 </button>
                             </div>
-                            <p class="text-[11px] text-text-muted mt-1.5">password harus memiliki spesial karakter, huruf kapital dan nomor</p>
+                            <p class="text-[11px] text-text-muted mt-1.5">Kata sandi baru minimal harus 8 karakter, mengandung huruf kapital, angka, dan spesial karakter.</p>
                             <p id="new-password-error" class="text-xs text-red-500 mt-1" style="display:none;"></p>
-                            @error('password')
-                                <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                            @enderror
+                            @error('password') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Konfirmasi Kata Sandi Baru</label>
@@ -198,7 +201,7 @@
             // Reset semua error
             [oldErr, newErr, confirmErr].forEach(el => { el.style.display = 'none'; el.textContent = ''; });
 
-            // Validasi kata sandi lama (hanya panjang minimal 8)
+            // Validasi kata sandi lama (minimal 8)
             if (oldPassword.length < 8) {
                 e.preventDefault();
                 oldErr.textContent = 'Kata sandi lama terlalu pendek! Minimal 8 karakter.';
@@ -207,7 +210,7 @@
                 return false;
             }
 
-            // Validasi kata sandi baru
+            // Validasi kata sandi baru (minimal 8)
             if (newPassword.length < 8) {
                 e.preventDefault();
                 newErr.textContent = 'Kata sandi baru terlalu pendek! Minimal 8 karakter.';
@@ -222,7 +225,7 @@
 
             if (!hasCapital || !hasNumber || !hasSpecial) {
                 e.preventDefault();
-                newErr.textContent = 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.';
+                newErr.textContent = 'Kata sandi baru harus memiliki spesial karakter, huruf kapital, dan nomor.';
                 newErr.style.display = 'block';
                 document.getElementById('new-password').focus();
                 return false;
