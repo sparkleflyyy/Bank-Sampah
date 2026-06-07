@@ -349,7 +349,7 @@
                         </span>
                         <input type="password" id="password" name="password"
                                placeholder="••••••••"
-                               maxlength="8"
+                               maxlength=""
                                autocomplete="current-password" required
                                class="{{ $errors->has('password') ? 'error-input' : '' }}">
                         <button type="button" class="toggle-pw" onclick="togglePw()" aria-label="Tampilkan/sembunyikan kata sandi">
@@ -403,17 +403,9 @@
         errorDiv.style.display = 'none';
         errorDiv.textContent = '';
 
-        if (password.length < 6) {
+        if (password.length < 8) {
             e.preventDefault();
             errorDiv.textContent = 'Kata sandi terlalu pendek! Kata sandi minimal 6 karakter.';
-            errorDiv.style.display = 'block';
-            document.getElementById('password').focus();
-            return false;
-        }
-
-        if (password.length > 8) {
-            e.preventDefault();
-            errorDiv.textContent = 'Kata sandi terlalu panjang! Kata sandi maksimal 8 karakter.';
             errorDiv.style.display = 'block';
             document.getElementById('password').focus();
             return false;

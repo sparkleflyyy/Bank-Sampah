@@ -55,7 +55,7 @@ class AuthController extends Controller
             'phone'    => 'nullable|string|max:20|unique:users,phone',
             'address'  => 'nullable|string|max:255|unique:users,address',
             'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:6|max:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[\W_]/'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.max' => 'Nama lengkap maksimal 255 karakter.',
@@ -67,9 +67,9 @@ class AuthController extends Controller
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
             'password.required' => 'Kata sandi wajib diisi.',
-            'password.min' => 'Kata sandi minimal 6 karakter.',
-            'password.max' => 'Kata sandi maksimal 8 karakter.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.regex' => 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.',
         ]);
 
         User::create([
@@ -140,7 +140,12 @@ class AuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'password' => 'required|min:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[\W_]/'],
+        ], [
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.regex' => 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.',
         ]);
 
         $user = User::where('email', session('reset_email'))->first();

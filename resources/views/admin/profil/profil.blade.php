@@ -92,7 +92,7 @@
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Kata Sandi Lama</label>
                             <div class="relative">
-                                <input :type="showOld ? 'text' : 'password'" name="current_password" id="old-password" placeholder="••••••••" maxlength="8" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 pr-11 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
+                                <input :type="showOld ? 'text' : 'password'" name="current_password" id="old-password" placeholder="••••••••" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 pr-11 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
                                 <button type="button" @click="showOld = !showOld" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main transition">
                                     <svg x-show="!showOld" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     <svg x-show="showOld" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
@@ -106,13 +106,13 @@
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Kata Sandi Baru</label>
                             <div class="relative">
-                                <input :type="showNew ? 'text' : 'password'" name="password" id="new-password" placeholder="••••••••" maxlength="8" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 pr-11 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
+                                <input :type="showNew ? 'text' : 'password'" name="password" id="new-password" placeholder="••••••••" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 pr-11 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
                                 <button type="button" @click="showNew = !showNew" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main transition">
                                     <svg x-show="!showNew" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     <svg x-show="showNew" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
                                 </button>
                             </div>
-                            <p class="text-[11px] text-text-muted mt-1.5">Minimal 6 karakter, maksimal 8 karakter</p>
+                            <p class="text-[11px] text-text-muted mt-1.5">password harus memiliki spesial karakter, huruf kapital dan nomor</p>
                             <p id="new-password-error" class="text-xs text-red-500 mt-1" style="display:none;"></p>
                             @error('password')
                                 <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
@@ -121,7 +121,7 @@
                         <div>
                             <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Konfirmasi Kata Sandi Baru</label>
                             <div class="relative">
-                                <input :type="showConfirm ? 'text' : 'password'" name="password_confirmation" id="confirm-password" placeholder="••••••••" maxlength="8" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 pr-11 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
+                                <input :type="showConfirm ? 'text' : 'password'" name="password_confirmation" id="confirm-password" placeholder="••••••••" class="w-full bg-neutral border border-app-border rounded-btn px-4 py-2.5 pr-11 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"/>
                                 <button type="button" @click="showConfirm = !showConfirm" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main transition">
                                     <svg x-show="!showConfirm" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     <svg x-show="showConfirm" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
@@ -151,35 +151,31 @@
         // Reset semua error
         [oldErr, newErr, confirmErr].forEach(el => { el.style.display = 'none'; el.textContent = ''; });
 
-        // Validasi kata sandi lama
-        if (oldPassword.length < 6) {
+        // Validasi kata sandi lama (hanya panjang minimal 8)
+        if (oldPassword.length < 8) {
             e.preventDefault();
-            oldErr.textContent = 'Kata sandi lama terlalu pendek! Minimal 6 karakter.';
-            oldErr.style.display = 'block';
-            document.getElementById('old-password').focus();
-            return false;
-        }
-
-        if (oldPassword.length > 8) {
-            e.preventDefault();
-            oldErr.textContent = 'Kata sandi lama terlalu panjang! Maksimal 8 karakter.';
+            oldErr.textContent = 'Kata sandi lama terlalu pendek! Minimal 8 karakter.';
             oldErr.style.display = 'block';
             document.getElementById('old-password').focus();
             return false;
         }
 
         // Validasi kata sandi baru
-        if (newPassword.length < 6) {
+        if (newPassword.length < 8) {
             e.preventDefault();
-            newErr.textContent = 'Kata sandi baru terlalu pendek! Minimal 6 karakter.';
+            newErr.textContent = 'Kata sandi baru terlalu pendek! Minimal 8 karakter.';
             newErr.style.display = 'block';
             document.getElementById('new-password').focus();
             return false;
         }
 
-        if (newPassword.length > 8) {
+        const hasCapital = /[A-Z]/.test(newPassword);
+        const hasNumber = /[0-9]/.test(newPassword);
+        const hasSpecial = /[\W_]/.test(newPassword);
+
+        if (!hasCapital || !hasNumber || !hasSpecial) {
             e.preventDefault();
-            newErr.textContent = 'Kata sandi baru terlalu panjang! Maksimal 8 karakter.';
+            newErr.textContent = 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.';
             newErr.style.display = 'block';
             document.getElementById('new-password').focus();
             return false;

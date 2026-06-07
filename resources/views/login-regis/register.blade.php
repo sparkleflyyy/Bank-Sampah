@@ -318,14 +318,14 @@
                         <label for="password">KATA SANDI</label>
                         <div class="input-wrap">
                             <span class="input-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                            <input type="password" id="password" name="password" placeholder="6-8 karakter" required autocomplete="new-password" maxlength="8" oninput="validatePassword(this)" class="{{ $errors->has('password') ? 'error-input' : '' }}">
+                            <input type="password" id="password" name="password" placeholder="Minimal 8 karakter" required autocomplete="new-password" oninput="validatePassword(this)" class="{{ $errors->has('password') ? 'error-input' : '' }}">
                             <button type="button" class="toggle-pw" onclick="togglePw('password','eye1')" aria-label="Tampilkan/sembunyikan kata sandi">
                                 <svg id="eye1" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                         <div id="password-error" class="field-error" style="display:none; color:#d32f2f; font-size:.72rem; margin-top:5px;"></div>
                         @error('password')<div class="field-error">{{ $message }}</div>@enderror
-                        <div class="pw-hint" id="pw-hint" style="font-size:.72rem;color:var(--text-light);margin-top:5px;">Kata sandi harus 6-8 karakter</div>
+                        <div class="pw-hint" id="pw-hint" style="font-size:.72rem;color:var(--text-light);margin-top:5px;">Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor</div>
                     </div>
 
                     <div class="field">
@@ -413,28 +413,31 @@
 
     function validatePassword(input) {
         const hint = document.getElementById('pw-hint');
-        const len = input.value.length;
+        const val = input.value;
+        const len = val.length;
 
         // Remove existing password alert
         const existing = document.getElementById('pw-alert');
         if (existing) existing.remove();
 
-        if (len === 0) {
-            hint.textContent = 'Kata sandi harus 6-8 karakter';
-            hint.style.color = 'var(--text-light)';
-        } else if (len < 6) {
-            hint.textContent = 'Kata sandi minimal 6 karakter (' + len + '/6)';
-            hint.style.color = '#d32f2f';
-        } else if (len >= 6 && len <= 8) {
-            hint.textContent = 'Kata sandi valid ✓ (' + len + '/8)';
-            hint.style.color = '#43a047';
-        }
+        const hasCapital = /[A-Z]/.test(val);
+        const hasNumber = /[0-9]/.test(val);
+        const hasSpecial = /[\W_]/.test(val);
+        const isMinLength = len >= 8;
 
-        // Enforce max 8
-        if (len > 8) {
-            input.value = input.value.slice(0, 8);
-            showPasswordAlert('Kata sandi maksimal 8 karakter!');
-            hint.textContent = 'Kata sandi valid ✓ (8/8)';
+        if (len === 0) {
+            hint.textContent = 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor';
+            hint.style.color = 'var(--text-light)';
+        } else if (!isMinLength || !hasCapital || !hasNumber || !hasSpecial) {
+            let msg = 'Kata sandi belum memenuhi syarat:';
+            if (!isMinLength) msg += ' min 8 karakter (' + len + '/8),';
+            if (!hasCapital) msg += ' huruf kapital,';
+            if (!hasNumber) msg += ' angka,';
+            if (!hasSpecial) msg += ' karakter spesial,';
+            hint.textContent = msg.replace(/,$/, '').replace(/,([^,]*)$/, ' dan$1');
+            hint.style.color = '#d32f2f';
+        } else {
+            hint.textContent = 'Kata sandi valid ✓';
             hint.style.color = '#43a047';
         }
     }
@@ -529,12 +532,12 @@
             hasError = true;
         }
 
-        if (password.length < 6) {
-            passwordErr.textContent = 'Kata sandi terlalu pendek! Minimal 6 karakter.';
+        if (password.length < 8) {
+            passwordErr.textContent = 'Kata sandi terlalu pendek! Minimal 8 karakter.';
             passwordErr.style.display = 'block';
             hasError = true;
-        } else if (password.length > 8) {
-            passwordErr.textContent = 'Kata sandi terlalu panjang! Maksimal 8 karakter.';
+        } else if (!/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[\W_]/.test(password)) {
+            passwordErr.textContent = 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.';
             passwordErr.style.display = 'block';
             hasError = true;
         }
