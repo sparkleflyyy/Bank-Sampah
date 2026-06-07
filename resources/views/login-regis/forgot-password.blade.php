@@ -274,6 +274,20 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div class="alert" style="background:#fde8e8;border:1px solid #f5c6c6;color:#b71c1c;padding:14px;border-radius:10px;margin-bottom:20px;font-size:14px;">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="alert" style="background:#fde8e8;border:1px solid #f5c6c6;color:#b71c1c;padding:14px;border-radius:10px;margin-bottom:20px;font-size:14px;">
+            @foreach($errors->all() as $error)
+                <div>{{ $error }}</div>
+            @endforeach
+        </div>
+    @endif
+
     @if(isset($reset))
 
 <form method="POST" action="{{ route('password.update') }}">
@@ -287,12 +301,16 @@
 
             <input
                 type="password"
+                id="new-password"
                 name="password"
-                placeholder="Masukkan password baru"
+                placeholder="6-8 karakter"
+                maxlength="8"
+                oninput="validateResetPassword(this)"
                 required
             >
 
         </div>
+        <div id="pw-hint" style="font-size:12px;color:#8a8a8a;margin-top:5px;">Password harus 6-8 karakter</div>
 
     </div>
 
@@ -304,8 +322,10 @@
 
             <input
                 type="password"
+                id="confirm-password"
                 name="password_confirmation"
-                placeholder="Konfirmasi password baru"
+                placeholder="Ulangi password baru"
+                maxlength="8"
                 required
             >
 
@@ -361,6 +381,64 @@
     </div>
 
 </div>
+
+<script>
+    function validateResetPassword(input) {
+        const hint = document.getElementById('pw-hint');
+        const len = input.value.length;
+
+        // Remove existing alert
+        const existing = document.getElementById('pw-alert');
+        if (existing) existing.remove();
+
+        if (len === 0) {
+            hint.textContent = 'Password harus 6-8 karakter';
+            hint.style.color = '#8a8a8a';
+        } else if (len < 6) {
+            hint.textContent = 'Password minimal 6 karakter (' + len + '/6)';
+            hint.style.color = '#d32f2f';
+        } else if (len >= 6 && len <= 8) {
+            hint.textContent = 'Password valid ✓ (' + len + '/8)';
+            hint.style.color = '#43a047';
+        }
+
+        if (len > 8) {
+            input.value = input.value.slice(0, 8);
+            showPwAlert('Password maksimal 8 karakter!');
+            hint.textContent = 'Password valid ✓ (8/8)';
+            hint.style.color = '#43a047';
+        }
+    }
+
+    function showPwAlert(message) {
+        const existing = document.getElementById('pw-alert');
+        if (existing) existing.remove();
+
+        const pwField = document.getElementById('new-password').closest('.form-group');
+        const alertDiv = document.createElement('div');
+        alertDiv.id = 'pw-alert';
+        alertDiv.style.display = 'flex';
+        alertDiv.style.alignItems = 'center';
+        alertDiv.style.gap = '5px';
+        alertDiv.style.background = '#fde8e8';
+        alertDiv.style.padding = '6px 10px';
+        alertDiv.style.borderRadius = '6px';
+        alertDiv.style.border = '1px solid #f5c6c6';
+        alertDiv.style.marginTop = '5px';
+        alertDiv.style.fontSize = '12px';
+        alertDiv.style.color = '#b71c1c';
+        alertDiv.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ' + message;
+        pwField.appendChild(alertDiv);
+
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.style.transition = 'opacity 0.3s';
+                alertDiv.style.opacity = '0';
+                setTimeout(() => alertDiv.remove(), 300);
+            }
+        }, 3000);
+    }
+</script>
 
 </body>
 </html>
