@@ -51,6 +51,7 @@ Route::middleware(['auth', 'role:nasabah'])->prefix('user')->name('user.')->grou
     Route::get('/pembelian', [UserDashboardController::class, 'pembelian'])->name('pembelian');
     Route::get('/marketplace', [UserDashboardController::class, 'marketplace'])->name('marketplace');
     Route::get('/marketplace/{id}', [UserDashboardController::class, 'marketplaceDetail'])->name('marketplace.detail');
+    Route::post('/marketplace/checkout', [UserDashboardController::class, 'checkout'])->name('marketplace.checkout');
     Route::get('/profil', [UserDashboardController::class, 'profil'])->name('profil');
     Route::patch('/profil', [UserDashboardController::class, 'updateProfil'])->name('profil.update');
     Route::put('/profil/password', [UserDashboardController::class, 'updatePassword'])->name('profil.password');
