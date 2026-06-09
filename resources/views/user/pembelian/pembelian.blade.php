@@ -4,11 +4,13 @@
     {{-- Print-only invoice styles --}}
     <style>
         @media print {
+            @page { margin: 0; }
+            body { margin: 0; }
             body * { visibility: hidden !important; }
             #invoice-print-area, #invoice-print-area * { visibility: visible !important; }
             #invoice-print-area {
                 position: absolute; left: 0; top: 0; width: 100%;
-                background: white !important; padding: 30px !important;
+                background: white !important; padding: 40px !important;
                 font-size: 12px !important;
             }
             .no-print { display: none !important; }
