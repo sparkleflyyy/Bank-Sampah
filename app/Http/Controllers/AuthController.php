@@ -25,8 +25,20 @@ class AuthController extends Controller
         if (Auth::attempt(['email' => $request->email, 'password' => $request->password], $request->remember)) {
             $request->session()->regenerate();
 
-            return redirect()->route('user.dashboard')
-                ->with('success', 'Login berhasil!');
+            $user = Auth::user();
+
+            // Blokir user nonaktif
+            if ($user->status === 'nonaktif') {
+                Auth::logout();
+                return back()->withErrors(['email' => 'Akun Anda telah dinonaktifkan. Hubungi admin.'])->withInput();
+            }
+
+            // Redirect berdasarkan role
+            return match ($user->role) {
+                'super_admin'  => redirect()->route('superadmin.dashboard'),
+                'admin_cabang' => redirect()->route('admin.dashboard'),
+                default        => redirect()->route('user.dashboard'),
+            };
         }
 
         return back()->withErrors(['email' => 'Email atau password salah!'])->withInput();
@@ -36,15 +48,28 @@ class AuthController extends Controller
     {
         return view('login-regis.register');
     }
-
     public function register(Request $request)
     {
         $request->validate([
             'name'     => 'required|string|max:255',
-            'phone'    => 'nullable|string|max:20',
-            'address'  => 'nullable|string|max:255',
+            'phone'    => 'nullable|string|max:20|unique:users,phone',
+            'address'  => 'nullable|string|max:255|unique:users,address',
             'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[\W_]/'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.max' => 'Nama lengkap maksimal 255 karakter.',
+            'phone.max' => 'Nomor telepon maksimal 20 karakter.',
+            'phone.unique' => 'Nomor telepon sudah terdaftar.',
+            'address.max' => 'Alamat maksimal 255 karakter.',
+            'address.unique' => 'Alamat sudah terdaftar.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.regex' => 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.',
         ]);
 
         User::create([
@@ -68,11 +93,14 @@ class AuthController extends Controller
 
         return redirect()->route('login');
     }
-
     public function sendOtp(Request $request)
     {
         $request->validate([
             'email' => 'required|email|exists:users,email',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email'    => 'Format email tidak valid.',
+            'email.exists'   => 'Email belum terdaftar, silakan registrasi.',
         ]);
 
         $otp = rand(100000, 999999);
@@ -112,7 +140,12 @@ class AuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'password' => 'required|min:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[\W_]/'],
+        ], [
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.regex' => 'Kata sandi harus memiliki spesial karakter, huruf kapital dan nomor.',
         ]);
 
         $user = User::where('email', session('reset_email'))->first();

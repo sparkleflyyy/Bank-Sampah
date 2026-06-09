@@ -1,7 +1,3 @@
-<<<<<<< Updated upstream
-<!-- SuperAdmin Akun -->
-@extends('layouts.app')
-=======
 <x-superadmin-layout>
     <x-slot name="header">Kelola Akun Pengguna</x-slot>
 
@@ -234,7 +230,6 @@
                         </div>
                     </div>
 
-                    {{-- Cabang Assignment --}}
                     {{-- Cabang Assignment (hanya untuk Nasabah) --}}
                     <div x-show="selectedUser?.roleRaw === 'nasabah'" x-data="{ editCabang: false }" class="mt-4">
                         <button @click="editCabang = !editCabang"
@@ -319,4 +314,3 @@
 
     </div>
 </x-superadmin-layout>
->>>>>>> Stashed changes
