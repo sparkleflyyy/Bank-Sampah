@@ -26,6 +26,7 @@ class ProdukMarketplace extends Model
         return [
             'harga' => 'decimal:2',
             'stok_tersedia' => 'decimal:2',
+            'gambar' => 'array',
         ];
     }
 
