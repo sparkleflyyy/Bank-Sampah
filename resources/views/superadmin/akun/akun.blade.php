@@ -209,7 +209,27 @@
                         </p>
                     </div>
 
-                    {{-- Cabang Assignment --}}
+                    {{-- Email Update (hanya untuk Admin Cabang) --}}
+                    <div x-show="selectedUser?.roleRaw === 'admin_cabang'" x-data="{ editEmail: false }" class="mt-4">
+                        <button @click="editEmail = !editEmail"
+                                class="w-full px-3 py-2 text-xs font-semibold rounded-btn transition flex items-center justify-center gap-1.5"
+                                :class="editEmail ? 'bg-primary text-white' : 'bg-tertiary text-primary hover:bg-primary/20'">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+                            <span x-text="editEmail ? 'Batal' : 'Ubah Email'"></span>
+                        </button>
+                        <div x-show="editEmail" x-transition class="mt-3 p-3 bg-tertiary rounded-lg border border-primary/20">
+                            <form :action="'/superadmin/akun/' + selectedUser?.id + '/update-email'" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <label class="block text-[10px] font-semibold text-text-muted tracking-wider uppercase mb-1.5">Email Baru</label>
+                                <input type="email" name="email" required
+                                       :placeholder="selectedUser?.email"
+                                       class="w-full px-3 py-2 border border-app-border rounded-btn text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary"/>
+                                <button type="submit" class="w-full mt-2 px-3 py-2 bg-primary hover:bg-primary-dark text-white text-xs font-semibold rounded-btn transition">Simpan Email</button>
+                            </form>
+                        </div>
+                    </div>
+
                     {{-- Cabang Assignment (hanya untuk Nasabah) --}}
                     <div x-show="selectedUser?.roleRaw === 'nasabah'" x-data="{ editCabang: false }" class="mt-4">
                         <button @click="editCabang = !editCabang"
