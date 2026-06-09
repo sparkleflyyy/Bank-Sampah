@@ -66,3 +66,25 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/laporan', [AdminDashboardController::class, 'laporan'])->name('laporan');
 });
 
+<<<<<<< Updated upstream
+=======
+// Super Admin Routes
+Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Kelola Cabang
+    Route::get('/cabang', [CabangController::class, 'index'])->name('cabang');
+    Route::post('/cabang', [CabangController::class, 'store'])->name('cabang.store');
+    Route::patch('/cabang/{cabang}/toggle', [CabangController::class, 'toggleStatus'])->name('cabang.toggle');
+    Route::delete('/cabang/{cabang}', [CabangController::class, 'destroy'])->name('cabang.destroy');
+
+    Route::get('/akun', [SuperAdminDashboardController::class, 'akun'])->name('akun');
+    Route::patch('/akun/{user}/toggle', [SuperAdminDashboardController::class, 'toggleUserStatus'])->name('akun.toggle');
+    Route::patch('/akun/{user}/assign-cabang', [SuperAdminDashboardController::class, 'assignCabang'])->name('akun.assign-cabang');
+    Route::patch('/akun/{user}/update-email', [SuperAdminDashboardController::class, 'updateEmail'])->name('akun.update-email');
+    Route::get('/laporan', [SuperAdminDashboardController::class, 'laporan'])->name('laporan');
+    Route::get('/profile', [SuperAdminDashboardController::class, 'profile'])->name('profile');
+    Route::patch('/profile', [SuperAdminDashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profile/password', [SuperAdminDashboardController::class, 'updatePassword'])->name('profile.password');
+});
+>>>>>>> Stashed changes
