@@ -46,7 +46,9 @@
                 <div class="bg-white rounded-xl border border-app-border overflow-hidden">
                     {{-- Large image header --}}
                     <div class="relative h-64 bg-gradient-to-br {{ $imgGradient }} flex items-center justify-center text-white">
-                        @if($product->gambar)
+                        @if($product->gambar && is_array($product->gambar) && count($product->gambar) > 0)
+                            <img src="{{ asset('storage/' . $product->gambar[0]) }}" alt="{{ $product->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
+                        @elseif($product->gambar && is_string($product->gambar))
                             <img src="{{ asset('storage/' . $product->gambar) }}" alt="{{ $product->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
                         @else
                             <div class="text-center p-6">

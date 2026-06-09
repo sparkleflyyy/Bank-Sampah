@@ -601,7 +601,8 @@ class AdminDashboardController extends Controller
             'harga'         => ['required', 'numeric', 'min:1'],
             'stok_tersedia'  => ['required', 'numeric', 'min:0.1'],
             'deskripsi'     => ['nullable', 'string', 'max:1000'],
-            'gambar'        => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'gambar'        => ['nullable', 'array', 'max:5'],
+            'gambar.*'      => ['image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
         // Validasi: stok listing tidak boleh melebihi stok fisik
@@ -615,9 +616,12 @@ class AdminDashboardController extends Controller
         }
 
         // Upload gambar jika ada
-        $gambarPath = null;
+        $gambarPaths = null;
         if ($request->hasFile('gambar')) {
-            $gambarPath = $request->file('gambar')->store('listings', 'public');
+            $gambarPaths = [];
+            foreach ($request->file('gambar') as $file) {
+                $gambarPaths[] = $file->store('listings', 'public');
+            }
         }
 
         ProdukMarketplace::create([
@@ -627,7 +631,7 @@ class AdminDashboardController extends Controller
             'deskripsi'     => $request->deskripsi,
             'harga'         => $request->harga,
             'stok_tersedia' => $request->stok_tersedia,
-            'gambar'        => $gambarPath,
+            'gambar'        => $gambarPaths,
             'status'        => 'tersedia',
         ]);
 
@@ -691,7 +695,8 @@ class AdminDashboardController extends Controller
             'harga'         => ['required', 'numeric', 'min:1'],
             'stok_tersedia' => ['required', 'numeric', 'min:0.1'],
             'deskripsi'     => ['nullable', 'string', 'max:1000'],
-            'gambar'        => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'gambar'        => ['nullable', 'array', 'max:5'],
+            'gambar.*'      => ['image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
         // Validasi: stok listing tidak boleh melebihi stok fisik
@@ -712,13 +717,25 @@ class AdminDashboardController extends Controller
             'deskripsi'     => $request->deskripsi,
         ];
 
-        // Upload gambar baru jika ada
+        // Upload gambar baru jika ada (multiple)
         if ($request->hasFile('gambar')) {
             // Hapus gambar lama jika ada
-            if ($listing->gambar && Storage::disk('public')->exists($listing->gambar)) {
+            if ($listing->gambar && is_array($listing->gambar)) {
+                foreach ($listing->gambar as $oldPath) {
+                    if (Storage::disk('public')->exists($oldPath)) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
+                }
+            } elseif (is_string($listing->gambar) && Storage::disk('public')->exists($listing->gambar)) {
+                // Fallback jika database masih menyimpan string lama
                 Storage::disk('public')->delete($listing->gambar);
             }
-            $data['gambar'] = $request->file('gambar')->store('listings', 'public');
+
+            $newPaths = [];
+            foreach ($request->file('gambar') as $file) {
+                $newPaths[] = $file->store('listings', 'public');
+            }
+            $data['gambar'] = $newPaths;
         }
 
         // Update status berdasarkan stok

@@ -57,7 +57,21 @@
 {{-- Foto Produk --}}
 <div>
     <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Foto Produk <span class="text-text-muted font-normal">({{ $isEdit ? 'Kosongkan jika tidak ingin mengubah' : 'Opsional' }})</span></label>
-    <input type="file" name="gambar" accept="image/jpeg,image/png,image/jpg,image/webp" class="w-full text-sm text-text-sub file:mr-3 file:py-2 file:px-4 file:rounded-btn file:border-0 file:text-sm file:font-semibold file:bg-tertiary file:text-primary hover:file:bg-primary/10 transition"/>
+    
+    @if($isEdit)
+        <div class="mb-3 flex flex-wrap gap-2" x-show="editData.gambar && editData.gambar.length > 0">
+            <template x-if="Array.isArray(editData.gambar)">
+                <template x-for="img in editData.gambar" :key="img">
+                    <img :src="'/storage/' + img" class="w-20 h-20 object-cover rounded-lg border border-app-border" />
+                </template>
+            </template>
+            <template x-if="!Array.isArray(editData.gambar) && editData.gambar">
+                <img :src="'/storage/' + editData.gambar" class="w-20 h-20 object-cover rounded-lg border border-app-border" />
+            </template>
+        </div>
+    @endif
+
+    <input type="file" name="gambar[]" multiple accept="image/jpeg,image/png,image/jpg,image/webp" class="w-full text-sm text-text-sub file:mr-3 file:py-2 file:px-4 file:rounded-btn file:border-0 file:text-sm file:font-semibold file:bg-tertiary file:text-primary hover:file:bg-primary/10 transition"/>
 </div>
 
 {{-- Judul Listing --}}

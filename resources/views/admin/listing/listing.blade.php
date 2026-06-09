@@ -67,7 +67,15 @@
         @forelse($produkList as $produk)
             <div x-show="tab === '{{ $produk->status }}'" class="bg-white rounded-xl border border-app-border overflow-hidden hover:shadow-md transition group">
                 <div class="relative h-44 bg-neutral overflow-hidden">
-                    @if($produk->gambar)
+                    @if($produk->gambar && is_array($produk->gambar) && count($produk->gambar) > 0)
+                        <img src="{{ asset('storage/' . $produk->gambar[0]) }}" alt="{{ $produk->nama_produk }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"/>
+                        @if(count($produk->gambar) > 1)
+                            <span class="absolute bottom-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white flex items-center gap-1 shadow-sm">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                                {{ count($produk->gambar) }}
+                            </span>
+                        @endif
+                    @elseif(is_string($produk->gambar))
                         <img src="{{ asset('storage/' . $produk->gambar) }}" alt="{{ $produk->nama_produk }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"/>
                     @else
                         <div class="w-full h-full flex items-center justify-center bg-neutral">
@@ -93,7 +101,7 @@
                     </div>
                     @if(in_array($produk->status, ['tersedia', 'proses']))
                         <div class="flex gap-2">
-                            <button @click="openEdit(@js(['id' => $produk->id, 'nama_produk' => $produk->nama_produk, 'jenis_sampah' => $produk->jenis_sampah, 'harga' => $produk->harga, 'stok_tersedia' => $produk->stok_tersedia, 'deskripsi' => $produk->deskripsi]))" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 border border-app-border rounded-btn text-xs font-semibold text-text-sub hover:bg-neutral transition">
+                            <button @click="openEdit(@js(['id' => $produk->id, 'nama_produk' => $produk->nama_produk, 'jenis_sampah' => $produk->jenis_sampah, 'harga' => $produk->harga, 'stok_tersedia' => $produk->stok_tersedia, 'deskripsi' => $produk->deskripsi, 'gambar' => $produk->gambar]))" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 border border-app-border rounded-btn text-xs font-semibold text-text-sub hover:bg-neutral transition">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
                                 Edit
                             </button>

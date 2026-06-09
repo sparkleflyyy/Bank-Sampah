@@ -113,7 +113,9 @@
                 <div>
                     {{-- Image --}}
                     <div class="relative h-40 bg-gradient-to-br {{ $imgGradient }} overflow-hidden flex items-center justify-center text-white">
-                        @if($p->gambar)
+                        @if($p->gambar && is_array($p->gambar) && count($p->gambar) > 0)
+                            <img src="{{ asset('storage/' . $p->gambar[0]) }}" alt="{{ $p->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
+                        @elseif($p->gambar && is_string($p->gambar))
                             <img src="{{ asset('storage/' . $p->gambar) }}" alt="{{ $p->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
                         @else
                             <div class="text-center p-4">
