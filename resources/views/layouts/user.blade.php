@@ -136,11 +136,14 @@
                             <!-- User Info -->
                             <div class="hidden sm:flex items-center gap-3">
                                 <div class="text-right">
-                                    <p class="text-sm font-semibold text-text-main leading-tight">Budi Santoso</p>
-                                    <p class="text-xs text-text-muted">Member Gold</p>
+                                    <p class="text-sm font-semibold text-text-main leading-tight">{{ Auth::user()->name }}</p>
+                                    <p class="text-xs text-text-muted">Member {{ ucfirst(Auth::user()->role) }}</p>
                                 </div>
+                                @php
+                                    $initials = collect(explode(' ', Auth::user()->name))->map(fn($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
+                                @endphp
                                 <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
-                                    BS
+                                    {{ $initials }}
                                 </div>
                             </div>
                         </div>
