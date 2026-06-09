@@ -112,19 +112,53 @@
             <div class="bg-white rounded-xl border border-app-border overflow-hidden hover:shadow-md transition duration-200 group flex flex-col justify-between">
                 <div>
                     {{-- Image --}}
-                    <div class="relative h-40 bg-gradient-to-br {{ $imgGradient }} overflow-hidden flex items-center justify-center text-white">
-                        @if($p->gambar && is_array($p->gambar) && count($p->gambar) > 0)
-                            <img src="{{ asset('storage/' . $p->gambar[0]) }}" alt="{{ $p->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
-                        @elseif($p->gambar && is_string($p->gambar))
-                            <img src="{{ asset('storage/' . $p->gambar) }}" alt="{{ $p->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
+                    @php 
+                        $images = is_array($p->gambar) ? $p->gambar : (is_string($p->gambar) ? [$p->gambar] : []);
+                        $hasMultipleImages = count($images) > 1;
+                    @endphp
+                    <div class="relative h-40 bg-gradient-to-br {{ $imgGradient }} overflow-hidden flex items-center justify-center text-white group/carousel"
+                         @if(count($images) > 0)
+                         x-data="{ 
+                            activeSlide: 0, 
+                            images: @js($images),
+                            next() { this.activeSlide = this.activeSlide === this.images.length - 1 ? 0 : this.activeSlide + 1; },
+                            prev() { this.activeSlide = this.activeSlide === 0 ? this.images.length - 1 : this.activeSlide - 1; }
+                         }"
+                         @endif
+                    >
+                        @if(count($images) > 0)
+                            <template x-for="(img, index) in images" :key="index">
+                                <img x-show="activeSlide === index" 
+                                     x-transition.opacity.duration.300ms
+                                     :src="'/storage/' + img" 
+                                     alt="{{ $p->nama_produk }}" 
+                                     class="absolute inset-0 w-full h-full object-cover">
+                            </template>
+                            
+                            @if($hasMultipleImages)
+                                {{-- Carousel Navigation --}}
+                                <button @click.prevent="prev()" class="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition opacity-0 group-hover/carousel:opacity-100 z-10 focus:outline-none">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </button>
+                                <button @click.prevent="next()" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition opacity-0 group-hover/carousel:opacity-100 z-10 focus:outline-none">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                                
+                                {{-- Indicators --}}
+                                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                                    <template x-for="(img, index) in images" :key="index">
+                                        <button @click.prevent="activeSlide = index" :class="activeSlide === index ? 'bg-white w-3' : 'bg-white/50 w-1.5 hover:bg-white/80'" class="h-1.5 rounded-full transition-all duration-300"></button>
+                                    </template>
+                                </div>
+                            @endif
                         @else
                             <div class="text-center p-4">
                                 <span class="text-4xl">♻️</span>
                                 <p class="text-[10px] font-semibold tracking-wider uppercase opacity-85 mt-2">{{ $jenisLabel }}</p>
                             </div>
                         @endif
-                        <span class="absolute top-3 left-3 px-2.5 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded">{{ $jenisLabel }}</span>
-                        <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition duration-200"></div>
+                        <span class="absolute top-3 left-3 px-2.5 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded z-10">{{ $jenisLabel }}</span>
+                        <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition duration-200 pointer-events-none z-0"></div>
                     </div>
                     {{-- Content --}}
                     <div class="p-4">

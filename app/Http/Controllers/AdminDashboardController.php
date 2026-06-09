@@ -717,26 +717,29 @@ class AdminDashboardController extends Controller
             'deskripsi'     => $request->deskripsi,
         ];
 
-        // Upload gambar baru jika ada (multiple)
-        if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada
-            if ($listing->gambar && is_array($listing->gambar)) {
-                foreach ($listing->gambar as $oldPath) {
-                    if (Storage::disk('public')->exists($oldPath)) {
-                        Storage::disk('public')->delete($oldPath);
-                    }
-                }
-            } elseif (is_string($listing->gambar) && Storage::disk('public')->exists($listing->gambar)) {
-                // Fallback jika database masih menyimpan string lama
-                Storage::disk('public')->delete($listing->gambar);
-            }
+        // Proses gambar yang dipertahankan
+        $existingGambar = $request->input('existing_gambar', []);
+        $currentGambar = is_array($listing->gambar) ? $listing->gambar : [];
 
-            $newPaths = [];
-            foreach ($request->file('gambar') as $file) {
-                $newPaths[] = $file->store('listings', 'public');
+        // Hapus gambar dari storage jika tidak ada di existing_gambar
+        foreach ($currentGambar as $oldPath) {
+            if (!in_array($oldPath, $existingGambar)) {
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
             }
-            $data['gambar'] = $newPaths;
         }
+
+        $finalGambarPaths = $existingGambar;
+
+        // Upload gambar baru jika ada
+        if ($request->hasFile('gambar')) {
+            foreach ($request->file('gambar') as $file) {
+                $finalGambarPaths[] = $file->store('listings', 'public');
+            }
+        }
+
+        $data['gambar'] = count($finalGambarPaths) > 0 ? $finalGambarPaths : null;
 
         // Update status berdasarkan stok
         if ($request->stok_tersedia > 0 && $listing->status === 'terjual') {

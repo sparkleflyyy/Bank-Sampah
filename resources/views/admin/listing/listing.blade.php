@@ -9,6 +9,7 @@
         sampahList: @js($sampahList->map(fn($s) => ['id' => $s->id, 'nama' => $s->nama_sampah, 'jenis' => $s->jenis_sampah, 'harga' => $s->harga_per_kg, 'stok' => floatval($s->stok)])),
         selectedSampahId: '',
         editSelectedSampahId: '',
+        existingImages: [],
         get selectedSampah() { return this.sampahList.find(s => s.id == this.selectedSampahId); },
         get editSelectedSampah() { return this.sampahList.find(s => s.id == this.editSelectedSampahId); },
         get maxStok() { let s = this.selectedSampah; return s ? parseFloat(s.stok).toFixed(1) : '0.0'; },
@@ -18,7 +19,11 @@
         openEdit(produk) {
             this.editData = produk;
             this.editSelectedSampahId = produk.sampah_id || '';
+            this.existingImages = produk.gambar ? (Array.isArray(produk.gambar) ? [...produk.gambar] : [produk.gambar]) : [];
             this.showEdit = true;
+        },
+        removeExistingImage(index) {
+            this.existingImages.splice(index, 1);
         }
     }">
 
@@ -67,21 +72,55 @@
         @forelse($produkList as $produk)
             <div x-show="tab === '{{ $produk->status }}'" class="bg-white rounded-xl border border-app-border overflow-hidden hover:shadow-md transition group">
                 <div class="relative h-44 bg-neutral overflow-hidden">
-                    @if($produk->gambar && is_array($produk->gambar) && count($produk->gambar) > 0)
-                        <img src="{{ asset('storage/' . $produk->gambar[0]) }}" alt="{{ $produk->nama_produk }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"/>
-                        @if(count($produk->gambar) > 1)
-                            <span class="absolute bottom-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white flex items-center gap-1 shadow-sm">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
-                                {{ count($produk->gambar) }}
-                            </span>
+                    @php 
+                        $images = is_array($produk->gambar) ? $produk->gambar : (is_string($produk->gambar) ? [$produk->gambar] : []);
+                        $hasMultipleImages = count($images) > 1;
+                    @endphp
+                    <div class="absolute inset-0 w-full h-full group/carousel"
+                         @if(count($images) > 0)
+                         x-data="{ 
+                            activeSlide: 0, 
+                            images: @js($images),
+                            next() { this.activeSlide = this.activeSlide === this.images.length - 1 ? 0 : this.activeSlide + 1; },
+                            prev() { this.activeSlide = this.activeSlide === 0 ? this.images.length - 1 : this.activeSlide - 1; }
+                         }"
+                         @endif
+                    >
+                        @if(count($images) > 0)
+                            <template x-for="(img, index) in images" :key="index">
+                                <img x-show="activeSlide === index" 
+                                     x-transition.opacity.duration.300ms
+                                     :src="'/storage/' + img" 
+                                     alt="{{ $produk->nama_produk }}" 
+                                     class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            </template>
+                            
+                            @if($hasMultipleImages)
+                                {{-- Carousel Navigation --}}
+                                <button @click.prevent.stop="prev()" class="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition opacity-0 group-hover/carousel:opacity-100 z-10 focus:outline-none">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </button>
+                                <button @click.prevent.stop="next()" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition opacity-0 group-hover/carousel:opacity-100 z-10 focus:outline-none">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                                
+                                {{-- Indicators --}}
+                                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                                    <template x-for="(img, index) in images" :key="index">
+                                        <button @click.prevent.stop="activeSlide = index" :class="activeSlide === index ? 'bg-white w-3' : 'bg-white/50 w-1.5 hover:bg-white/80'" class="h-1.5 rounded-full transition-all duration-300"></button>
+                                    </template>
+                                </div>
+                                <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/60 text-white flex items-center gap-1 shadow-sm z-10">
+                                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                                    <span x-text="(activeSlide + 1) + '/' + images.length"></span>
+                                </span>
+                            @endif
+                        @else
+                            <div class="w-full h-full flex items-center justify-center bg-neutral">
+                                <svg class="w-12 h-12 text-text-muted/30" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                            </div>
                         @endif
-                    @elseif(is_string($produk->gambar))
-                        <img src="{{ asset('storage/' . $produk->gambar) }}" alt="{{ $produk->nama_produk }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300"/>
-                    @else
-                        <div class="w-full h-full flex items-center justify-center bg-neutral">
-                            <svg class="w-12 h-12 text-text-muted/30" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
-                        </div>
-                    @endif
+                    </div>
                     @php
                         $badgeClass = match($produk->status) { 'tersedia' => 'bg-green-100 text-green-700', 'proses' => 'bg-amber-100 text-amber-700', 'terjual' => 'bg-blue-100 text-blue-700', default => 'bg-gray-100 text-gray-600' };
                         $badgeLabel = match($produk->status) { 'tersedia' => 'Aktif', 'proses' => 'Proses', 'terjual' => 'Terjual', 'ditutup' => 'Ditutup', default => $produk->status };

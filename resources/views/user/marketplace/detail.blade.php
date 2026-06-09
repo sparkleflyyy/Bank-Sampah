@@ -45,18 +45,53 @@
             <div class="lg:col-span-2 space-y-6">
                 <div class="bg-white rounded-xl border border-app-border overflow-hidden">
                     {{-- Large image header --}}
-                    <div class="relative h-64 bg-gradient-to-br {{ $imgGradient }} flex items-center justify-center text-white">
-                        @if($product->gambar && is_array($product->gambar) && count($product->gambar) > 0)
-                            <img src="{{ asset('storage/' . $product->gambar[0]) }}" alt="{{ $product->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
-                        @elseif($product->gambar && is_string($product->gambar))
-                            <img src="{{ asset('storage/' . $product->gambar) }}" alt="{{ $product->nama_produk }}" class="absolute inset-0 w-full h-full object-cover">
+                    @php 
+                        $images = is_array($product->gambar) ? $product->gambar : (is_string($product->gambar) ? [$product->gambar] : []);
+                        $hasMultipleImages = count($images) > 1;
+                    @endphp
+                    
+                    <div class="relative h-64 bg-gradient-to-br {{ $imgGradient }} flex items-center justify-center text-white overflow-hidden group"
+                         @if(count($images) > 0)
+                         x-data="{ 
+                            activeSlide: 0, 
+                            images: @js($images),
+                            next() { this.activeSlide = this.activeSlide === this.images.length - 1 ? 0 : this.activeSlide + 1; },
+                            prev() { this.activeSlide = this.activeSlide === 0 ? this.images.length - 1 : this.activeSlide - 1; }
+                         }"
+                         @endif
+                    >
+                        @if(count($images) > 0)
+                            <template x-for="(img, index) in images" :key="index">
+                                <img x-show="activeSlide === index" 
+                                     x-transition.opacity.duration.300ms
+                                     :src="'/storage/' + img" 
+                                     alt="{{ $product->nama_produk }}" 
+                                     class="absolute inset-0 w-full h-full object-cover">
+                            </template>
+                            
+                            @if($hasMultipleImages)
+                                {{-- Carousel Navigation --}}
+                                <button @click.prevent.stop="prev()" class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition opacity-0 group-hover:opacity-100 z-10 focus:outline-none">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                                </button>
+                                <button @click.prevent.stop="next()" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 transition opacity-0 group-hover:opacity-100 z-10 focus:outline-none">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                                
+                                {{-- Indicators --}}
+                                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                                    <template x-for="(img, index) in images" :key="index">
+                                        <button @click.prevent.stop="activeSlide = index" :class="activeSlide === index ? 'bg-white w-4' : 'bg-white/50 w-2 hover:bg-white/80'" class="h-2 rounded-full transition-all duration-300"></button>
+                                    </template>
+                                </div>
+                            @endif
                         @else
                             <div class="text-center p-6">
                                 <span class="text-6xl">♻️</span>
                                 <h3 class="text-lg font-bold tracking-wider uppercase opacity-90 mt-3">{{ $jenisLabel }}</h3>
                             </div>
                         @endif
-                        <span class="absolute top-4 left-4 px-3 py-1 bg-primary text-white text-xs font-bold uppercase tracking-wider rounded">{{ $jenisLabel }}</span>
+                        <span class="absolute top-4 left-4 px-3 py-1 bg-primary text-white text-xs font-bold uppercase tracking-wider rounded z-10">{{ $jenisLabel }}</span>
                     </div>
 
                     {{-- Product Information --}}

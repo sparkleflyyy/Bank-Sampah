@@ -59,14 +59,15 @@
     <label class="block text-[11px] font-semibold text-text-muted tracking-wider uppercase mb-2">Foto Produk <span class="text-text-muted font-normal">({{ $isEdit ? 'Kosongkan jika tidak ingin mengubah' : 'Opsional' }})</span></label>
     
     @if($isEdit)
-        <div class="mb-3 flex flex-wrap gap-2" x-show="editData.gambar && editData.gambar.length > 0">
-            <template x-if="Array.isArray(editData.gambar)">
-                <template x-for="img in editData.gambar" :key="img">
+        <div class="mb-3 flex flex-wrap gap-2" x-show="existingImages.length > 0">
+            <template x-for="(img, index) in existingImages" :key="index">
+                <div class="relative group">
                     <img :src="'/storage/' + img" class="w-20 h-20 object-cover rounded-lg border border-app-border" />
-                </template>
-            </template>
-            <template x-if="!Array.isArray(editData.gambar) && editData.gambar">
-                <img :src="'/storage/' + editData.gambar" class="w-20 h-20 object-cover rounded-lg border border-app-border" />
+                    <button type="button" @click="removeExistingImage(index)" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-red-600 shadow-sm" title="Hapus foto">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                    <input type="hidden" name="existing_gambar[]" :value="img">
+                </div>
             </template>
         </div>
     @endif
