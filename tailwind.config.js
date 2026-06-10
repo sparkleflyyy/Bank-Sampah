@@ -15,27 +15,15 @@ export default {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],
             },
             colors: {
-                primary: {
-                    DEFAULT: '#3B6D11',
-                    dark: '#2D5016',
-                },
-                secondary: {
-                    DEFAULT: '#639922',
-                },
-                tertiary: {
-                    DEFAULT: '#EAF3DE',
-                },
-                neutral: {
-                    DEFAULT: '#F8FAF5',
-                },
-                text: {
-                    main: '#1A1A1A',
-                    sub: '#6B7280',
-                    muted: '#9CA3AF',
-                },
-                app: {
-                    border: '#E5E7EB',
-                },
+                primary: '#3B6D11',
+                'primary-dark': '#2D5016',
+                secondary: '#639922',
+                tertiary: '#EAF3DE',
+                neutral: '#F8FAF5',
+                'text-main': '#1A1A1A',
+                'text-sub': '#6B7280',
+                'text-muted': '#9CA3AF',
+                'app-border': '#E5E7EB',
             },
             borderRadius: {
                 btn: '0.5rem',
