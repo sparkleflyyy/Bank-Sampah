@@ -303,14 +303,13 @@
                 type="password"
                 id="new-password"
                 name="password"
-                placeholder="6-8 karakter"
-                maxlength="8"
+                placeholder="Minimal 8 karakter"
                 oninput="validateResetPassword(this)"
                 required
             >
 
         </div>
-        <div id="pw-hint" style="font-size:12px;color:#8a8a8a;margin-top:5px;">Password harus 6-8 karakter</div>
+        <div id="pw-hint" style="font-size:12px;color:#8a8a8a;margin-top:5px;">Password minimal 8 karakter dengan kapital, angka, dan spesial karakter</div>
 
     </div>
 
@@ -325,7 +324,7 @@
                 id="confirm-password"
                 name="password_confirmation"
                 placeholder="Ulangi password baru"
-                maxlength="8"
+                oninput="validateConfirmPassword(this)"
                 required
             >
 
@@ -385,58 +384,54 @@
 <script>
     function validateResetPassword(input) {
         const hint = document.getElementById('pw-hint');
-        const len = input.value.length;
+        const val = input.value;
+        const len = val.length;
 
         // Remove existing alert
         const existing = document.getElementById('pw-alert');
         if (existing) existing.remove();
 
         if (len === 0) {
-            hint.textContent = 'Password harus 6-8 karakter';
+            hint.textContent = 'Password minimal 8 karakter dengan kapital, angka, dan spesial karakter';
             hint.style.color = '#8a8a8a';
-        } else if (len < 6) {
-            hint.textContent = 'Password minimal 6 karakter (' + len + '/6)';
-            hint.style.color = '#d32f2f';
-        } else if (len >= 6 && len <= 8) {
-            hint.textContent = 'Password valid ✓ (' + len + '/8)';
-            hint.style.color = '#43a047';
+            input.setCustomValidity('Password wajib diisi.');
+            return;
         }
 
-        if (len > 8) {
-            input.value = input.value.slice(0, 8);
-            showPwAlert('Password maksimal 8 karakter!');
-            hint.textContent = 'Password valid ✓ (8/8)';
+        const hasUpper = /[A-Z]/.test(val);
+        const hasNumber = /[0-9]/.test(val);
+        const hasSpecial = /[\W_]/.test(val);
+
+        let missing = [];
+        if (len < 8) missing.push('min. 8 karakter (' + len + '/8+)');
+        if (!hasUpper) missing.push('huruf kapital');
+        if (!hasNumber) missing.push('angka');
+        if (!hasSpecial) missing.push('spesial karakter');
+
+        if (missing.length > 0) {
+            hint.textContent = 'Kurang: ' + missing.join(', ');
+            hint.style.color = '#d32f2f';
+            input.setCustomValidity('Password harus memiliki minimal 8 karakter, huruf kapital, angka, dan spesial karakter.');
+        } else {
+            hint.textContent = 'Password valid ✓ (' + len + ' karakter)';
             hint.style.color = '#43a047';
+            input.setCustomValidity('');
+        }
+
+        // Re-validate confirm password if it has value
+        const confirmInput = document.getElementById('confirm-password');
+        if (confirmInput && confirmInput.value) {
+            validateConfirmPassword(confirmInput);
         }
     }
 
-    function showPwAlert(message) {
-        const existing = document.getElementById('pw-alert');
-        if (existing) existing.remove();
-
-        const pwField = document.getElementById('new-password').closest('.form-group');
-        const alertDiv = document.createElement('div');
-        alertDiv.id = 'pw-alert';
-        alertDiv.style.display = 'flex';
-        alertDiv.style.alignItems = 'center';
-        alertDiv.style.gap = '5px';
-        alertDiv.style.background = '#fde8e8';
-        alertDiv.style.padding = '6px 10px';
-        alertDiv.style.borderRadius = '6px';
-        alertDiv.style.border = '1px solid #f5c6c6';
-        alertDiv.style.marginTop = '5px';
-        alertDiv.style.fontSize = '12px';
-        alertDiv.style.color = '#b71c1c';
-        alertDiv.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ' + message;
-        pwField.appendChild(alertDiv);
-
-        setTimeout(() => {
-            if (alertDiv.parentNode) {
-                alertDiv.style.transition = 'opacity 0.3s';
-                alertDiv.style.opacity = '0';
-                setTimeout(() => alertDiv.remove(), 300);
-            }
-        }, 3000);
+    function validateConfirmPassword(input) {
+        const pwInput = document.getElementById('new-password');
+        if (input.value !== pwInput.value) {
+            input.setCustomValidity('Konfirmasi password tidak cocok.');
+        } else {
+            input.setCustomValidity('');
+        }
     }
 </script>
 
