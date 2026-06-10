@@ -120,9 +120,9 @@ Gunakan kredensial berikut untuk menguji fitur pada masing-masing peran:
 
 | Peran (Role) | Alamat Email | Kata Sandi |
 |---|---|---|
-| Super Admin | admin@banksampah.id | password |
-| Admin Cabang | bandung.central@banksampah.id | password |
-| Nasabah | nasabah@banksampah.id | password |
+| Super Admin | admin@banksampah.id | @Password123 |
+| Admin Cabang | bandung.central@banksampah.id | @Password123 |
+| Nasabah | nasabah@banksampah.id | @Password123 |
 
 ---
 
