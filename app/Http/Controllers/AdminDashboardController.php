@@ -13,8 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
+use App\Mail\PasswordChangedNotification;
 
 class AdminDashboardController extends Controller
 {
@@ -888,9 +890,13 @@ class AdminDashboardController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        // Kirim notifikasi email perubahan password
+        Mail::to($user->email)->send(new PasswordChangedNotification($user));
 
         return redirect()->route('admin.profil')->with('status', 'Password berhasil diperbarui.');
     }
