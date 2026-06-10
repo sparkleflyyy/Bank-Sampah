@@ -1,78 +1,81 @@
-# ♻️ Bank Sampah Digital (Tubes SiWeb)
+# Bank Sampah Digital
 
-**Bank Sampah Digital** adalah platform berbasis web yang dirancang untuk mendigitalisasi pengelolaan sampah, pencatatan transaksi setoran sampah, manajemen stok daur ulang cabang, hingga transaksi jual-beli produk daur ulang melalui modul marketplace terintegrasi. 
+Aplikasi Bank Sampah Digital adalah platform berbasis web yang dirancang untuk mendigitalisasi seluruh alur pengelolaan sampah. Sistem ini memfasilitasi pencatatan transaksi setoran sampah, manajemen stok daur ulang pada tingkat cabang, hingga transaksi jual-beli produk daur ulang melalui modul marketplace yang terintegrasi.
 
-Aplikasi ini ditujukan untuk memenuhi tugas besar mata kuliah Pemrograman Berbasis Web (SiWeb).
-
----
-
-## 🌟 Fitur Utama & Pembagian Role
-
-Sistem ini memiliki 3 level otentikasi pengguna (Role) dengan hak akses yang terisolasi:
-
-### 1. 👑 Super Admin (Admin Pusat)
-* **Dashboard Utama**: Analitik ringkasan transaksi, grafik setoran, total saldo nasabah, dan performa semua cabang secara real-time.
-* **Manajemen Cabang**: Pendaftaran, pembaruan, dan penonaktifan unit cabang bank sampah di berbagai wilayah.
-* **Manajemen Pengguna**: Mengelola akun Admin Cabang dan Nasabah secara terpusat.
-* **Manajemen Master Data**: Pengaturan jenis sampah standar dan nilai harga per kilogram (Kg).
-
-### 2. 🏪 Admin Cabang
-* **Verifikasi Setoran**: Mencatat dan memverifikasi pengajuan setoran sampah dari nasabah. Verifikasi setoran otomatis menambahkan saldo ke akun nasabah dan menambah stok sampah di gudang cabang.
-* **Manajemen Produk Daur Ulang**: Mengonversi sampah mentah menjadi produk daur ulang siap beli (butiran plastik, kertas koran cacah, logam bekas, dll).
-* **Transaksi Penjualan (Pesanan Masuk)**: Mengelola pesanan produk dari nasabah, memverifikasi bukti transfer pembayaran, memproses status (Diproses -> Dikonfirmasi -> Selesai / Ditolak), dan mengurangi stok produk secara otomatis.
-
-### 3. 👤 Nasabah / Pengepul
-* **Keamanan Akun Premium**: Login & Registrasi yang dilengkapi dengan sistem **Lupa Password via Verifikasi OTP Email** dengan validasi password bermotif regex ketat (min 8 karakter, wajib memiliki huruf kapital, angka, dan karakter spesial).
-* **Riwayat Setoran Sampah**: Menampilkan riwayat penyetoran lengkap dengan panel detail **Slide-Over** interaktif dari sisi kanan (seperti tampilan admin cabang).
-* **Marketplace Daur Ulang**: Membeli produk hasil olahan sampah dari berbagai cabang dengan filter kategori, rentang harga, lokasi cabang, pencarian dinamis, dan kalkulator checkout otomatis.
-* **Riwayat Pembelian & Invoice**: 
-  - Melacak status pengemasan barang melalui timeline interaktif.
-  - Menampilkan thumbnail bukti pembayaran yang dapat di-zoom via modal.
-  - Mencetak lembar bukti transaksi berupa **Invoice Cetak Resmi** yang dilengkapi dengan watermark transparan hijau bertuliskan **BANK SAMPAH**.
+Proyek ini dibangun untuk memenuhi tugas besar mata kuliah Pemrograman Berbasis Web (SiWeb).
 
 ---
 
-## 💻 Tech Stack & Pustaka
+## Fitur Utama dan Hak Akses Pengguna
 
-* **Framework Backend**: Laravel (PHP >= 8.1)
-* **Framework Frontend**: Tailwind CSS, Alpine.js, Vanilla JS (Blade Templates)
+Sistem memiliki tiga tingkat otentikasi pengguna dengan hak akses yang terisolasi secara aman:
+
+### 1. Super Admin (Admin Pusat)
+* **Dashboard Analitik**: Menyediakan ringkasan transaksi, grafik setoran, akumulasi saldo nasabah, serta performa seluruh cabang secara real-time.
+* **Manajemen Cabang**: Mengelola pendaftaran, pembaruan data, dan status operasional unit cabang bank sampah di berbagai wilayah.
+* **Manajemen Pengguna**: Mengontrol akun Admin Cabang dan Nasabah secara terpusat.
+* **Manajemen Master Data**: Mengatur jenis sampah standar beserta nilai harga konversi per kilogram (kg).
+
+### 2. Admin Cabang
+* **Verifikasi Setoran**: Mencatat dan memverifikasi pengajuan setoran sampah dari nasabah. Verifikasi ini secara otomatis menambah saldo nasabah dan memperbarui stok sampah di gudang cabang terkait.
+* **Manajemen Produk Daur Ulang**: Mengonversi sampah mentah menjadi produk daur ulang siap jual seperti butiran plastik, kertas koran cacah, logam bekas, dan material lainnya.
+* **Transaksi Penjualan**: Mengelola pesanan produk dari nasabah, memverifikasi bukti transfer pembayaran, memperbarui status pesanan (Diproses, Dikonfirmasi, Selesai, atau Ditolak), dan melakukan penyesuaian stok produk secara otomatis.
+
+### 3. Nasabah / Pengepul
+* **Otentikasi dan Keamanan**: Fitur pendaftaran dan masuk log yang dilengkapi dengan sistem pemulihan kata sandi melalui verifikasi OTP email, serta validasi kekuatan kata sandi yang ketat (minimal 8 karakter dengan kombinasi huruf kapital, angka, dan karakter spesial).
+* **Riwayat Setoran**: Memantau riwayat penyetoran lengkap dengan panel detail interaktif menggunakan antarmuka slide-over.
+* **Marketplace Daur Ulang**: Membeli produk hasil olahan sampah dari berbagai cabang dengan dukungan filter kategori, rentang harga, lokasi cabang, pencarian dinamis, dan kalkulator checkout.
+* **Pelacakan Transaksi dan Invoice**: 
+  * Memantau status pengiriman barang melalui lini masa interaktif.
+  * Menampilkan bukti pembayaran dengan fitur perbesaran gambar (modal zoom).
+  * Mencetak lembar bukti transaksi berupa invoice resmi dengan watermark identitas Bank Sampah.
+
+---
+
+## Teknologi dan Pustaka
+
+Sistem dikembangkan menggunakan spesifikasi teknologi berikut:
+
+* **Backend**: Laravel (PHP versi 8.1 ke atas)
+* **Frontend**: Tailwind CSS, Alpine.js, Vanilla Javascript (Blade Templates)
 * **Database**: MySQL
-* **Otentikasi Tambahan**: Google Socialite SSO (Google Login), reCAPTCHA v2 (Perlindungan Anti-Bot)
+* **Integrasi Pihak Ketiga**: Google Socialite SSO (Google Login), reCAPTCHA v2 (Perlindungan Anti-Bot)
 * **Pengujian**: PHPUnit Automated Testing
 
 ---
 
-## ⚙️ Panduan Instalasi & Konfigurasi
+## Panduan Instalasi dan Konfigurasi
 
-Ikuti langkah-langkah di bawah ini untuk menjalankan proyek secara lokal:
+Ikuti langkah-langkah di bawah ini untuk menjalankan proyek di lingkungan lokal:
 
 ### 1. Persiapan Awal
-Pastikan Anda sudah menginstal **PHP >= 8.1**, **Composer**, **Node.js & NPM**, serta **XAMPP / Laragon** (untuk MySQL).
+Pastikan lingkungan pengembangan Anda telah terpasang PHP (minimal versi 8.1), Composer, Node.js, NPM, serta server MySQL (seperti XAMPP atau Laragon).
 
 ```bash
-# Clone repository
+# Salin repositori ke direktori lokal
 git clone https://github.com/sparkleflyyy/Bank-Sampah.git
 
 # Masuk ke direktori proyek
 cd Bank-Sampah
 ```
 
-### 2. Instalasi Dependency
-Instal semua pustaka PHP dan aset frontend yang diperlukan:
+### 2. Pemasangan Dependensi
+Pasang seluruh pustaka backend dan frontend yang dibutuhkan:
 ```bash
-# Instal dependency Composer (PHP)
+# Memasang dependensi PHP via Composer
 composer install
 
-# Instal dependency NPM (JS/CSS)
+# Memasang dependensi Node.js via NPM
 npm install
 ```
 
-### 3. Konfigurasi Environment (`.env`)
-Salin file `.env.example` ke `.env` dan konfigurasikan koneksi database Anda:
+### 3. Konfigurasi Lingkungan (.env)
+Salin file konfigurasi contoh dan sesuaikan dengan pengaturan database Anda:
 ```bash
 cp .env.example .env
 ```
-Buka file `.env` baru Anda, lalu ubah baris database berikut:
+
+Buka file `.env` dan sesuaikan parameter koneksi database berikut:
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -81,46 +84,48 @@ DB_DATABASE=nama_database_anda
 DB_USERNAME=root
 DB_PASSWORD=
 ```
-*Jangan lupa menggenerate application key baru:*
+
+Generate kunci aplikasi baru dengan perintah berikut:
 ```bash
 php artisan key:generate
 ```
 
-### 4. Migrasi Database & Seeder
-Buat database baru di phpMyAdmin/MySQL Client Anda dengan nama yang sesuai di `.env`, lalu jalankan migrasi beserta data dummy (seeder):
+### 4. Migrasi Database dan Seeder
+Buat database baru di server MySQL Anda, kemudian jalankan migrasi tabel beserta pengisian data uji coba awal (seeder):
 ```bash
 php artisan migrate:fresh --seed
 ```
 
-### 5. Hubungkan Storage Link
-Untuk membuat bukti pembayaran dan gambar produk dapat diakses oleh browser, buat tautan simbolis ke folder penyimpanan publik:
+### 5. Konfigurasi Penyimpanan (Storage Link)
+Buat tautan simbolis agar bukti pembayaran dan gambar produk dapat diakses secara publik oleh browser:
 ```bash
 php artisan storage:link
 ```
 
 ### 6. Menjalankan Aplikasi
-Jalankan server lokal Laravel dan bundler aset Vite:
+Jalankan server pengembangan Laravel dan kompilasi aset frontend secara bersamaan:
 ```bash
-# Jalankan Local Server Laravel (berjalan di http://127.0.0.1:8000)
+# Menjalankan server lokal Laravel (berjalan pada http://127.0.0.1:8000)
 php artisan serve
 
-# Jalankan Vite HMR Server (di terminal terpisah)
+# Menjalankan Vite HMR server (pada terminal terpisah)
 npm run dev
 ```
 
 ---
 
-## 🔑 Akun Uji Coba Default (Dummy Accounts)
+## Akun Uji Coba Default
 
-Gunakan kredensial berikut untuk melakukan login dan menguji sistem:
+Gunakan kredensial berikut untuk menguji fitur pada masing-masing peran:
 
-| Role | Email | Password |
+| Peran (Role) | Alamat Email | Kata Sandi |
 |---|---|---|
-| **Super Admin** | `admin@banksampah.id` | `password` |
-| **Admin Cabang** | `bandung.central@banksampah.id` | `password` |
-| **Nasabah** | `nasabah@banksampah.id` | `password` |
+| Super Admin | admin@banksampah.id | password |
+| Admin Cabang | bandung.central@banksampah.id | password |
+| Nasabah | nasabah@banksampah.id | password |
 
 ---
 
-## 📄 Lisensi
-Proyek ini dilisensikan di bawah [MIT License](LICENSE).
+## Lisensi
+
+Proyek ini dilisensikan di bawah ketentuan [MIT License](LICENSE).
