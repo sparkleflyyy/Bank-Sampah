@@ -10,7 +10,9 @@ use App\Models\ProdukMarketplace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\Password;
+use App\Mail\PasswordChangedNotification;
 
 class DashboardController extends Controller
 {
@@ -290,9 +292,13 @@ class DashboardController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+        $user->update([
             'password' => Hash::make($request->password),
         ]);
+
+        // Kirim notifikasi email perubahan password
+        Mail::to($user->email)->send(new PasswordChangedNotification($user));
 
         return redirect()->route('user.profil')->with('status', 'Password berhasil diperbarui!');
     }

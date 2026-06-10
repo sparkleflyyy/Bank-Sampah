@@ -13,7 +13,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\Password;
+use App\Mail\PasswordChangedNotification;
 
 class DashboardController extends Controller
 {
@@ -273,9 +275,13 @@ class DashboardController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        Auth::user()->update([
+        $user = Auth::user();
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        // Kirim notifikasi email perubahan password
+        Mail::to($user->email)->send(new PasswordChangedNotification($user));
 
         return back()->with('status', 'password-updated');
     }
